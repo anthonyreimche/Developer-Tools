@@ -3,14 +3,14 @@
 // attribution-preservation term (GPL v3 §7b) — see LICENSE. This notice must
 // be preserved in derived versions.
 
-// Colours the graph draws with that the theme has no token for: one hue per
-// extension, hashed from its id so it holds across sessions and windows, and
-// the failure and problem colours. Extension hues stay out of the red-to-amber
-// range the statuses use. Text never takes these colours; the theme's text
-// tokens sit on top of them, so they read on dark and light themes alike.
+// Colours the graph draws with: one hue per extension, which the theme has no
+// token for, hashed from its id so it holds across sessions and windows, and
+// the failure and problem colours, which are the theme's red and yellow
+// labels. Extension hues stay out of the red-to-amber range the statuses use.
+// Text never takes these colours; the theme's text tokens sit on top of them,
+// so they read on dark and light themes alike.
 
-import type { UiTokens } from "../safelight";
-import { STATUS_AMBER, STATUS_RED } from "../styles";
+import type { UITokens } from "../safelight";
 import type { Tone } from "./status";
 
 const HUE_FROM = 110;
@@ -27,15 +27,15 @@ export function extensionHue(id: string): number {
 }
 
 /** The extension's colour: the accent for Safelight's own band. */
-export function extensionColour(id: string, tokens: UiTokens): string {
+export function extensionColour(id: string, tokens: UITokens): string {
   return id === "core" ? tokens.accent : `oklch(64% 0.13 ${extensionHue(id)})`;
 }
 
 /** What a tone draws in: the status colour, or `base` where the status has
  *  none of its own. */
-export function toneColour(tone: Tone, base: string): string {
-  if (tone === "failure") return STATUS_RED;
-  if (tone === "problem") return STATUS_AMBER;
+export function toneColour(tone: Tone, base: string, tokens: UITokens): string {
+  if (tone === "failure") return tokens.labelRed;
+  if (tone === "problem") return tokens.labelYellow;
   return base;
 }
 

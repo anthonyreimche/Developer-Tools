@@ -4,18 +4,18 @@
 // maths for pan, zoom and fit.
 
 import { describe, expect, it } from "vitest";
-import { LANE_W, NARROW_LANE_W, layoutGraph, portKey, type Layout } from "../src/dev/layout";
+import { LANE_HEAD_H, LANE_LABEL_CHAR_H, LANE_W, NARROW_LANE_W, layoutGraph, portKey, type Layout } from "../src/dev/layout";
 import { bandId, buildGraph, type Graph, type GraphInput } from "../src/dev/model";
 import { fitView, zoomAt } from "../src/dev/view-math";
 import type { RegisteredProcessingStage } from "../src/safelight";
-import { emptyRegistry, stageOf } from "./support/fake-api";
+import { emptyRegistry, panelOf, stageOf } from "./support/fake-api";
 
 function graph(stages: RegisteredProcessingStage[], collapsed: Record<string, boolean> = {}): Graph {
   const input: GraphInput = {
     registry: {
       ...emptyRegistry(),
       processingStages: Object.fromEntries(stages.map((s) => [s.id, s])),
-      panels: { "b.panel": { extensionId: "b" } },
+      panels: { "b.panel": panelOf("b") },
     },
     extensions: null,
     rows: [],
@@ -88,6 +88,16 @@ describe("layoutGraph", () => {
     }
     const [one, two] = layout.nodes.filter((n) => n.id.startsWith("stage:a.fx"));
     expect(two.rect.y).toBeGreaterThanOrEqual(one.rect.y + one.rect.h);
+  });
+
+  it("makes the lane head tall enough for a narrow lane's upright label, above every band", () => {
+    const narrow = layout.lanes.filter((l) => l.w === NARROW_LANE_W);
+    expect(narrow.length).toBeGreaterThan(0);
+    const longest = Math.max(...narrow.map((l) => l.label.length));
+    expect(layout.laneHeadH).toBeGreaterThanOrEqual(longest * LANE_LABEL_CHAR_H);
+    for (const b of layout.bands) expect(b.rect.y).toBeGreaterThan(layout.laneHeadH);
+    expect(layout.core.y).toBeGreaterThan(layout.laneHeadH);
+    expect(layoutGraph(g, { showEmptyPhases: true }).laneHeadH).toBe(LANE_HEAD_H);
   });
 
   it("draws an empty lane narrow unless Empty phases is on", () => {

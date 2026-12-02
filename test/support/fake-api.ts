@@ -1,39 +1,44 @@
-// A stand-in Safelight API over real React and zustand. The dock keeps a set of
-// open panels, the pipeline reads and the contribution registry come from
-// zustand stores a test can set, shared variables follow core's stale-write
-// rule (fake-variables.ts), the extensions list and the live render status are
-// observables a test can set, and every registration, navigation and native
-// DevTools call is recorded.
+// A stand-in Safelight API over real React and zustand. The UI kit is
+// fake-kit.tsx's, the dock keeps a set of open panels, the pipeline reads and
+// the contribution registry come from zustand stores a test can set, shared
+// variables follow core's stale-write rule (fake-variables.ts), the extensions
+// list and the live render status are observables a test can set, and every
+// registration, navigation and native DevTools call is recorded.
 
 import * as React from "react";
 import { create, type StoreApi, type UseBoundStore } from "zustand";
+import type { DevtoolsAPI, ElectronDevtools, NativeDetails } from "../../src/devtools-api";
 import type {
   DevExtensionInfo,
-  DevtoolsAPI,
   DevtoolsExtensions,
   DevtoolsObservable,
   DevtoolsRender,
-  ElectronDevtools,
   KeyActionContribution,
   LiveRenderStatus,
   ModuleContribution,
-  NativeDetails,
+  DockPanelPlacement,
   PanelContribution,
+  PanelPlacement,
   PipelineRow,
   ProcessVersion,
+  RegisteredGridFilter,
+  RegisteredPanel,
   RegisteredProcessingStage,
+  RegisteredSettings,
   RegistryState,
   SafelightAPI,
   ScreenTarget,
   SettingsContribution,
   StageFailureInfo,
   StylesheetContribution,
-  UiTokens,
+  UITokens,
   WebGLInfo,
 } from "../../src/safelight";
-import { fakeVariables, type FakeVariables } from "./fake-variables";
+import { fakeKit, type FakeKit } from "./fake-kit";
+import { fakeVariables, type FakeScope, type FakeVariables } from "./fake-variables";
 
-export const TOKENS: UiTokens = {
+export const TOKENS: UITokens = {
+  surface0: "var(--color-surface-0)",
   surface1: "var(--color-surface-1)",
   surface2: "var(--color-surface-2)",
   surface3: "var(--color-surface-3)",
@@ -44,9 +49,28 @@ export const TOKENS: UiTokens = {
   textSecondary: "var(--color-text-secondary)",
   textMuted: "var(--color-text-muted)",
   accent: "var(--color-accent)",
+  accentHover: "var(--color-accent-hover)",
   sliderFill: "var(--color-slider-fill)",
+  rating: "var(--color-rating)",
+  labelRed: "var(--color-label-red)",
+  labelYellow: "var(--color-label-yellow)",
+  labelGreen: "var(--color-label-green)",
+  labelBlue: "var(--color-label-blue)",
+  labelPurple: "var(--color-label-purple)",
   white: "var(--color-white)",
+  fontMono: "var(--font-mono)",
   fontCode: "var(--font-code)",
+  text2xs: "var(--sl-text-2xs)",
+  textXs: "var(--sl-text-xs)",
+  textSm: "var(--sl-text-sm)",
+  headingCase: "var(--sl-heading-case)",
+  headingTracking: "var(--sl-heading-tracking)",
+  shadowMenu: "var(--shadow-menu)",
+  shadowOverlay: "var(--shadow-overlay)",
+  scrim: "var(--color-scrim)",
+  warning: "var(--color-warning)",
+  danger: "var(--color-danger)",
+  rowSelected: "var(--sl-row-selected)",
 };
 
 export interface PipelineState {
@@ -100,9 +124,26 @@ export function emptyRegistry(): RegistryState {
     slots: {},
     panelHeaderAccessories: {},
     librarySorts: {},
+    thumbnailBadges: {},
     stylesheets: {},
     modules: {},
+    commands: {},
+    topBarButtons: {},
+    windows: {},
+    layoutMenus: {},
   };
+}
+
+export function panelOf(extensionId: string): RegisteredPanel {
+  return { extensionId, id: `${extensionId}.panel`, title: extensionId, component: () => null };
+}
+
+export function gridFilterOf(extensionId: string): RegisteredGridFilter {
+  return { extensionId, id: `${extensionId}.filter`, test: () => true };
+}
+
+export function settingsOf(extensionId: string): RegisteredSettings {
+  return { extensionId, fields: [] };
 }
 
 /** A registered stage with the fields every stage has. */
@@ -111,7 +152,7 @@ export function stageOf(
   id: string,
   more: Partial<RegisteredProcessingStage> = {},
 ): RegisteredProcessingStage {
-  return { extensionId, id, name: id, phase: "effects", uniforms: [], ...more };
+  return { extensionId, id, name: id, phase: "effects", glsl: "", uniforms: [], ...more };
 }
 
 export function extensionInfo(id: string, more: Partial<DevExtensionInfo> = {}): DevExtensionInfo {
@@ -156,6 +197,30 @@ export interface FakeExtensions extends DevtoolsExtensions {
   reloads: string[];
 }
 
+/** The part of the api this extension reaches. */
+type FakeMembers = Pick<
+  SafelightAPI,
+  | "version"
+  | "extensionId"
+  | "react"
+  | "registerPanel"
+  | "registerModule"
+  | "registerSettings"
+  | "registerKeybinding"
+  | "registerStylesheet"
+  | "registry"
+  | "titleBar"
+  | "devtools"
+> & {
+  ui: FakeKit;
+  stores: Pick<SafelightAPI["stores"], "create">;
+  navigation: Pick<SafelightAPI["navigation"], "goTo" | "ownModule">;
+  cursors: Pick<SafelightAPI["cursors"], "resolve">;
+  develop: Pick<SafelightAPI["develop"], "framePoint">;
+  dock: Pick<SafelightAPI["dock"], "togglePanel" | "isPanelOpen" | "usePanelPlacement">;
+  variables: FakeScope;
+};
+
 export interface Rig {
   api: SafelightAPI;
   panels: PanelContribution[];
@@ -167,6 +232,8 @@ export interface Rig {
   open: Set<string>;
   /** Every dock.togglePanel call. */
   toggles: string[];
+  /** The placement each dock.togglePanel call asked for. */
+  placements: (DockPanelPlacement | undefined)[];
   /** Every titleBar.useOverlay variable, once per render. */
   overlays: string[];
   /** Every devtools call: "init", "teardown", "open:detach", "reload:true" … */
@@ -212,17 +279,27 @@ export interface RigOptions {
   seams?: boolean;
   /** The registry's processing stages. */
   stages?: RegisteredProcessingStage[];
+  /** Where dock.usePanelPlacement says the calling panel is hosted. */
+  placement?: PanelPlacement["side"];
 }
 
 export function fakeApi({
   devtools = true,
   desktop = true,
   native = desktop ? NATIVE : undefined,
-  webgl = { vendor: "Acme", renderer: "Acme GPU", glsl: "WebGL GLSL ES 3.00", maxTexture: 16384 },
+  webgl = {
+    vendor: "Acme",
+    renderer: "Acme GPU",
+    glsl: "WebGL GLSL ES 3.00",
+    maxTexture: 16384,
+    fragmentUniformVectors: 1024,
+    colorBufferFloat: true,
+  },
   appVersion = "3.2.0",
   pipeline: pipelineState = {},
   seams = true,
   stages = [],
+  placement = "right",
 }: RigOptions = {}): Rig {
   const panels: PanelContribution[] = [];
   const modules: ModuleContribution[] = [];
@@ -231,6 +308,7 @@ export function fakeApi({
   const stylesheets: StylesheetContribution[] = [];
   const open = new Set<string>();
   const toggles: string[] = [];
+  const placements: (DockPanelPlacement | undefined)[] = [];
   const overlays: string[] = [];
   const calls: string[] = [];
   const rowRequests: ProcessVersion[] = [];
@@ -308,7 +386,7 @@ export function fakeApi({
     render,
   };
 
-  const api: SafelightAPI = {
+  const members: FakeMembers = {
     version: 1,
     extensionId: "safelight.devtools",
     react: React,
@@ -317,7 +395,7 @@ export function fakeApi({
     registerSettings: (c) => void settings.push(c),
     registerKeybinding: (c) => void keybindings.push(c),
     registerStylesheet: (c) => void stylesheets.push(c),
-    ui: { tokens: TOKENS },
+    ui: fakeKit(TOKENS),
     stores: { create },
     registry: { use: (selector) => registry(selector) },
     navigation: { goTo: (module) => void navigations.push(module), ownModule: () => own.module },
@@ -331,11 +409,13 @@ export function fakeApi({
       },
     },
     dock: {
-      togglePanel: (id) => {
+      togglePanel: (id, at) => {
         toggles.push(id);
+        placements.push(at);
         if (!open.delete(id)) open.add(id);
       },
       isPanelOpen: (id) => open.has(id),
+      usePanelPlacement: () => ({ side: placement }),
     },
     titleBar: { useOverlay: (bgVar) => void overlays.push(bgVar) },
     devtools: devtools ? devtoolsApi : undefined,
@@ -343,7 +423,7 @@ export function fakeApi({
   };
 
   return {
-    api,
+    api: members as unknown as SafelightAPI,
     panels,
     modules,
     settings,
@@ -351,6 +431,7 @@ export function fakeApi({
     stylesheets,
     open,
     toggles,
+    placements,
     overlays,
     calls,
     rowRequests,

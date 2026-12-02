@@ -11,9 +11,9 @@
 import { isDevtoolsWindow } from "./detach";
 import { Unavailable } from "./Unavailable";
 import { React, api } from "./rt";
+import type { DevtoolsAPI } from "./devtools-api";
 import type {
   ClipWhen,
-  DevtoolsAPI,
   DisplaySpace,
   PipelineRow,
   ProcessVersion,
@@ -103,7 +103,7 @@ function StageView({ row }: { row: Row<"stage"> }) {
   ];
   return (
     <>
-      <div className={tw("flex items-baseline gap-2")}>
+      <div className={tw("flex flex-wrap items-baseline gap-x-2")}>
         <span className={tw("text-text-primary")}>{row.name}</span>
         <span className={tw("font-code text-[11px] text-text-secondary")}>{row.id}</span>
       </div>
@@ -114,7 +114,7 @@ function StageView({ row }: { row: Row<"stage"> }) {
       </div>
       {row.note && <div className={tw("text-[11px] text-text-secondary")}>{row.note}</div>}
       {row.floors.map((floor, i) => (
-        <div key={i} className={tw("font-code text-[11px] text-amber-400")}>{`found in GLSL: ${floor}`}</div>
+        <div key={i} className={tw("font-code text-[11px] text-label-yellow")}>{`found in GLSL: ${floor}`}</div>
       ))}
     </>
   );
@@ -126,7 +126,7 @@ function ClipView({ row, screen }: { row: Row<"clamp">; screen: ScreenTarget }) 
       <span className={CHIP}>{`${WHERE[row.where]} · ${WHEN[row.when]}`}</span>
       {/* The export's space isn't known until an export, but the view's is. */}
       {row.when === "non-srgb-output" && (
-        <span className={cx(tw("ml-1.5"), screen.profile ? tw("text-amber-400") : tw("text-text-muted"))}>
+        <span className={cx(tw("ml-1.5"), screen.profile ? tw("text-label-yellow") : tw("text-text-muted"))}>
           {screen.profile ? "Runs for this screen's monitor profile." : "Doesn't run for this screen."}
         </span>
       )}
@@ -175,7 +175,7 @@ function RowView({ row, screen }: { row: PipelineRow; screen: ScreenTarget }) {
         <div className={tw("flex flex-wrap gap-x-2.5 text-text-secondary")}>
           <span>{`Transform: ${row.id ?? "Built-in"}`}</span>
           {row.flags.map((f) => (
-            <span key={f.flag} className={f.honoured ? undefined : tw("text-amber-400")}>
+            <span key={f.flag} className={f.honoured ? undefined : tw("text-label-yellow")}>
               {`${f.flag}: ${f.honoured ? "honoured" : "ignored on this version"}`}
             </span>
           ))}
@@ -214,25 +214,23 @@ export function PipelineView({
       : "No photo open";
   return (
     <div className={tw("flex h-full flex-col")}>
-      <div className={tw("flex shrink-0 items-center gap-1.5 border-b border-border-subtle px-2 py-1.5")}>
+      <div className={tw("flex shrink-0 flex-wrap items-center gap-1.5 border-b border-border-subtle px-2 py-1.5")}>
         <span className={tw("text-text-muted")}>Process version</span>
-        {versions.map((v) => (
-          <button
-            key={v}
-            type="button"
-            onClick={() => onVersion(v)}
-            aria-pressed={v === version}
-            className={cx(
-              tw("rounded px-1.5 py-0.5"),
-              v === version ? tw("bg-surface-3 text-text-primary") : tw("text-text-muted hover:text-text-secondary"),
-            )}
-          >
-            v{v}
-          </button>
-        ))}
+        {/* The kit's group hides what overflows it, so it must not shrink. */}
+        <div className={tw("shrink-0")}>
+          <api.ui.SegmentedControl
+            size="sm"
+            value={String(version)}
+            onChange={(picked) => {
+              const v = versions.find((x) => String(x) === picked);
+              if (v !== undefined) onVersion(v);
+            }}
+            options={versions.map((v) => ({ value: String(v), label: `v${v}` }))}
+          />
+        </div>
         <span className={tw("ml-auto text-text-muted")}>{photoNote}</span>
       </div>
-      <ol aria-label="Pipeline" className={tw("min-h-0 flex-1 overflow-y-auto")}>
+      <ol aria-label="Pipeline" className={tw("wrap-anywhere min-h-0 flex-1 overflow-y-auto")}>
         {items.map(({ head, under }, i) => (
           <li key={i} className={tw("border-b border-border-subtle/50 px-2 py-1")}>
             <RowView row={head} screen={screen} />

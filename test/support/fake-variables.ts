@@ -7,18 +7,20 @@ import type {
   SharedVariablesAPI,
   VariableHistoryItem,
   VariableInspection,
-  VariableInspector,
+  VariablesInspector,
   VariableSnapshot,
   VariableWriteResult,
   VariableWriter,
 } from "../../src/safelight";
 
-export interface FakeScope extends SharedVariablesAPI {
+/** The shared-variable calls the Variables tab makes, plus a subscribe that
+ *  only records the subscriber. */
+export interface FakeScope extends Pick<SharedVariablesAPI, "get" | "set"> {
   register<T>(name: string, init: { initial: T; description?: string }): VariableSnapshot<T>;
   subscribe(name: string): void;
 }
 
-export interface FakeVariables extends VariableInspector {
+export interface FakeVariables extends VariablesInspector {
   scoped(extension: string): FakeScope;
 }
 

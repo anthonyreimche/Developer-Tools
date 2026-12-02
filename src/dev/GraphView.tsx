@@ -201,7 +201,7 @@ function markColour(tone: Tone, owner: string): string {
   if (tone === "running") return owner;
   if (tone === "dim") return t.textMuted;
   if (tone === "neutral") return t.border;
-  return toneColour(tone, owner);
+  return toneColour(tone, owner, t);
 }
 
 export function StatusBadge({ state }: { state: ExtensionState }) {
@@ -272,7 +272,11 @@ function GraphContent({ layout, linked, selection }: ContentProps) {
           <div
             title={lane.label}
             className={tw("truncate px-2 py-2 text-[11px] uppercase tracking-widest text-text-secondary")}
-            style={lane.empty && lane.w < NODE_W ? { writingMode: "vertical-rl", padding: "8px 4px", overflow: "visible" } : undefined}
+            style={
+              lane.empty && lane.w < NODE_W
+                ? { writingMode: "vertical-rl", padding: "8px 4px", maxHeight: layout.laneHeadH }
+                : undefined
+            }
           >
             {lane.label}
           </div>
@@ -352,7 +356,7 @@ function EdgePath({
 }) {
   const t = api.ui.tokens;
   const e = laid.edge;
-  const colour = selected ? t.accent : toneColour(e.tone, extensionColour(e.owner, t));
+  const colour = selected ? t.accent : toneColour(e.tone, extensionColour(e.owner, t), t);
   const quiet = e.tone === "dim" || e.tone === "neutral";
   const bus = e.kind === "resource";
   const opacity = dimmed ? DIM_OPACITY : emphasised ? 1 : quiet ? 0.75 : bus ? 0.7 : 1;

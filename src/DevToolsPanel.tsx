@@ -8,12 +8,12 @@
 // Native. In the popped-out window it fills the window under its own title bar.
 
 import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
-import { detachDevtools, isDevtoolsWindow, reattachDevtools } from "./detach";
+import { detachDevtools, isDevtoolsWindow, reattachDevtools, rememberDockedSide } from "./detach";
 import { formatArg } from "./format-arg";
 import { clearLog, devLog, pushEntry, type LogEntry, type LogLevel } from "./log-capture";
 import { PipelineTab } from "./PipelineTab";
 import { React, api } from "./rt";
-import type { ProcessMetric } from "./safelight";
+import type { ProcessMetric } from "./devtools-api";
 import { cx, tw } from "./styles";
 import { VariablesTab } from "./VariablesTab";
 
@@ -22,13 +22,13 @@ const TABS: Tab[] = ["Console", "Issues", "System", "Storage", "Variables", "Pip
 
 const LEVEL_STYLE: Record<LogLevel, string> = {
   log: tw("text-text-primary"),
-  info: tw("text-sky-400"),
+  info: tw("text-label-blue"),
   debug: tw("text-text-muted"),
-  warn: tw("text-amber-400"),
-  error: tw("text-red-400"),
-  exception: tw("text-red-400"),
+  warn: tw("text-label-yellow"),
+  error: tw("text-label-red"),
+  exception: tw("text-label-red"),
   input: tw("text-accent"),
-  result: tw("text-emerald-400"),
+  result: tw("text-label-green"),
 };
 const LEVEL_GLYPH: Record<LogLevel, string> = {
   log: "",
@@ -45,47 +45,55 @@ const isIssue = (e: LogEntry): boolean => e.level === "warn" || e.level === "err
 
 /** The registered panel: the docked inspector, or the whole popped-out window. */
 export function DevTools() {
-  return isDevtoolsWindow() ? <DevToolsWindow /> : <DevToolsPanel />;
+  return isDevtoolsWindow() ? <DevToolsWindow /> : <DockedDevTools />;
+}
+
+function DockedDevTools() {
+  const { side } = api.dock.usePanelPlacement();
+  React.useEffect(() => rememberDockedSide(side), [side]);
+  return <DevToolsPanel />;
 }
 
 export function DevToolsPanel({ fill = false }: { fill?: boolean } = {}) {
   const [tab, setTab] = React.useState<Tab>("Console");
   const entries = devLog()((s) => s.entries);
   const issueCount = React.useMemo(() => entries.filter(isIssue).length, [entries]);
-  const inWindow = isDevtoolsWindow();
+  // In the desktop app the window policy refuses a page's window.open, and the
+  // pop-out is core's top-bar button; only a browser can open it from here.
+  const canDetach = !isDevtoolsWindow() && !api.devtools?.native && !api.devtools?.electron;
 
   return (
     <div className={cx(tw("flex flex-col text-[11px]"), fill ? tw("h-full") : tw("h-[420px]"))}>
-      <div className={tw("flex shrink-0 items-center gap-0.5 border-b border-border-subtle bg-surface-2 px-1")}>
+      <div className={tw("flex shrink-0 flex-wrap items-center gap-0.5 border-b border-border-subtle bg-surface-2 px-1")}>
         {TABS.map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
             className={cx(
-              tw("relative px-2.5 py-1.5 tracking-wide transition-colors"),
+              tw("relative shrink-0 whitespace-nowrap px-2.5 py-1.5 tracking-wide transition-colors"),
               tab === t ? tw("text-text-primary") : tw("text-text-muted hover:text-text-secondary"),
             )}
           >
             {t}
             {t === "Issues" && issueCount > 0 && (
-              <span className={tw("ml-1 rounded-full bg-red-500/80 px-1 text-[9px] text-white")}>
-                {issueCount > 999 ? "999+" : issueCount}
+              <span className={tw("ml-1")}>
+                <api.ui.Badge color={api.ui.tokens.labelRed}>{issueCount > 999 ? "999+" : issueCount}</api.ui.Badge>
               </span>
             )}
             {tab === t && <span className={tw("absolute inset-x-1.5 -bottom-px h-0.5 rounded bg-accent")} />}
           </button>
         ))}
         <div className={tw("flex-1")} />
-        {!inWindow && (
-          <button
-            onClick={detachDevtools}
+        {canDetach && (
+          <api.ui.Button
+            size="sm"
+            variant="ghost"
+            className={tw("mr-1")}
             title="Open in a separate window"
-            className={tw(
-              "mr-1 rounded px-1.5 py-0.5 text-[12px] leading-none text-text-muted hover:bg-surface-3 hover:text-text-primary",
-            )}
+            onClick={detachDevtools}
           >
             ⧉
-          </button>
+          </api.ui.Button>
         )}
       </div>
 
@@ -119,7 +127,7 @@ const noDragStyle: AppRegionStyle = { WebkitAppRegion: "no-drag" };
 export function DevToolsWindow() {
   api.titleBar.useOverlay("--color-surface-2");
   React.useEffect(() => {
-    document.title = "SafeLight — Developer Tools";
+    document.title = "Safelight — Developer Tools";
   }, []);
   return (
     <div className={tw("flex h-screen flex-col bg-surface-1 text-text-primary")}>
@@ -128,16 +136,15 @@ export function DevToolsWindow() {
         style={dragBarStyle(api.devtools?.native?.platform)}
       >
         <span className={tw("text-[11px] uppercase tracking-widest text-text-secondary")}>Developer Tools</span>
-        <button
-          onClick={reattachDevtools}
-          title="Close and re-dock in the main window"
+        <api.ui.Button
+          size="sm"
+          variant="ghost"
           style={noDragStyle}
-          className={tw(
-            "rounded px-2 py-0.5 text-[11px] text-text-muted hover:bg-surface-3 hover:text-text-primary",
-          )}
+          title="Close and re-dock in the main window"
+          onClick={reattachDevtools}
         >
           ⧉ Re-dock
-        </button>
+        </api.ui.Button>
       </div>
       <div className={tw("min-h-0 flex-1")}>
         <DevToolsPanel fill />
@@ -189,46 +196,34 @@ export function ConsoleTab({ entries, issuesOnly = false }: { entries: LogEntry[
   return (
     <div className={tw("flex h-full flex-col")}>
       <div className={tw("flex shrink-0 flex-wrap items-center gap-1.5 border-b border-border-subtle px-2 py-1.5")}>
-        <input
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-          placeholder="Filter…"
-          spellCheck={false}
-          className={tw(
-            "min-w-0 flex-1 rounded bg-surface-2 px-2 py-1 text-text-primary outline-none placeholder:text-text-muted focus:bg-surface-3",
-          )}
-        />
+        <api.ui.TextInput value={filter} onChange={setFilter} placeholder="Filter…" className={tw("min-w-0 grow basis-40")} />
         {!issuesOnly &&
           ALL_LEVELS.map((l) => (
-            <button
+            <api.ui.Button
               key={l}
-              onClick={() => toggleLevel(l)}
+              size="sm"
+              variant="ghost"
+              active={levels.has(l)}
+              aria-pressed={levels.has(l)}
               title={`Toggle ${l}`}
-              className={cx(
-                tw("rounded px-1.5 py-0.5 text-[10px] uppercase tracking-wide"),
-                levels.has(l) ? cx(tw("bg-surface-3"), LEVEL_STYLE[l]) : tw("bg-surface-1 text-text-muted opacity-50"),
-              )}
+              onClick={() => toggleLevel(l)}
             >
               {l}
-            </button>
+            </api.ui.Button>
           ))}
-        <button
-          onClick={() => setAutoscroll((v) => !v)}
+        <api.ui.Button
+          size="sm"
+          variant="ghost"
+          active={autoscroll}
+          aria-pressed={autoscroll}
           title="Autoscroll to newest"
-          className={cx(
-            tw("rounded px-1.5 py-0.5 text-[12px] leading-none"),
-            autoscroll ? tw("text-accent") : tw("text-text-muted"),
-          )}
+          onClick={() => setAutoscroll((v) => !v)}
         >
           ↓
-        </button>
-        <button
-          onClick={clearLog}
-          title="Clear log"
-          className={tw("rounded px-1.5 py-0.5 text-text-muted hover:text-text-primary")}
-        >
+        </api.ui.Button>
+        <api.ui.Button size="sm" variant="ghost" title="Clear log" onClick={clearLog}>
           🗑
-        </button>
+        </api.ui.Button>
       </div>
 
       <div ref={scrollRef} className={tw("min-h-0 flex-1 overflow-y-auto font-code")}>
@@ -247,9 +242,9 @@ export function ConsoleTab({ entries, issuesOnly = false }: { entries: LogEntry[
                 className={cx(
                   tw("flex gap-1.5 border-b border-border-subtle/50 px-2 py-1"),
                   e.level === "error" || e.level === "exception"
-                    ? tw("bg-red-500/5")
+                    ? tw("bg-label-red/5")
                     : e.level === "warn"
-                      ? tw("bg-amber-500/5")
+                      ? tw("bg-label-yellow/5")
                       : null,
                   hasStack && tw("cursor-pointer"),
                 )}
@@ -350,10 +345,7 @@ interface SysRow {
   value: string;
 }
 
-const SECTION_LABEL = tw("text-[10px] uppercase tracking-widest text-text-muted");
-const SECTION_HEADER = tw(
-  "border-b border-t border-border-subtle px-2 py-1.5 text-[10px] uppercase tracking-widest text-text-muted",
-);
+const SECTION = tw("border-b border-border-subtle px-2 py-1.5");
 
 function SystemTab() {
   const [rows, setRows] = React.useState<SysRow[]>([]);
@@ -419,48 +411,51 @@ function SystemTab() {
 
   return (
     <div className={tw("h-full overflow-y-auto")}>
-      <div className={tw("flex items-center justify-between border-b border-border-subtle px-2 py-1.5")}>
-        <span className={SECTION_LABEL}>Environment</span>
-        <button
-          onClick={() => void collect()}
-          className={tw("rounded px-1.5 py-0.5 text-text-muted hover:text-text-primary")}
+      <div className={SECTION}>
+        <api.ui.Section
+          title="Environment"
+          right={
+            <api.ui.Button size="sm" variant="ghost" onClick={() => void collect()}>
+              ↻ Refresh
+            </api.ui.Button>
+          }
         >
-          ↻ Refresh
-        </button>
-      </div>
-      <table className={tw("w-full")}>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.label} className={tw("border-b border-border-subtle/50 align-top")}>
-              <td className={tw("w-36 shrink-0 px-2 py-1 text-text-secondary")}>{r.label}</td>
-              <td className={tw("px-2 py-1 font-code text-text-primary")}>
-                <span className={tw("break-all")}>{r.value}</span>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {gpu && (
-        <>
-          <div className={SECTION_HEADER}>GPU feature status</div>
           <table className={tw("w-full")}>
             <tbody>
-              {Object.entries(gpu).map(([k, v]) => (
-                <tr key={k} className={tw("border-b border-border-subtle/50")}>
-                  <td className={tw("w-36 px-2 py-1 text-text-secondary")}>{k}</td>
-                  <td
-                    className={cx(
-                      tw("px-2 py-1 font-code"),
-                      /software|disabled|unavailable/i.test(v) ? tw("text-amber-400") : tw("text-emerald-400"),
-                    )}
-                  >
-                    {v}
+              {rows.map((r) => (
+                <tr key={r.label} className={tw("border-b border-border-subtle/50 align-top")}>
+                  <td className={tw("w-36 shrink-0 px-2 py-1 text-text-secondary")}>{r.label}</td>
+                  <td className={tw("px-2 py-1 font-code text-text-primary")}>
+                    <span className={tw("break-all")}>{r.value}</span>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </>
+        </api.ui.Section>
+      </div>
+      {gpu && (
+        <div className={SECTION}>
+          <api.ui.Section title="GPU feature status">
+            <table className={tw("w-full")}>
+              <tbody>
+                {Object.entries(gpu).map(([k, v]) => (
+                  <tr key={k} className={tw("border-b border-border-subtle/50")}>
+                    <td className={tw("wrap-anywhere px-2 py-1 text-text-secondary")}>{k}</td>
+                    <td
+                      className={cx(
+                        tw("whitespace-nowrap px-2 py-1 font-code"),
+                        /software|disabled|unavailable/i.test(v) ? tw("text-label-yellow") : tw("text-label-green"),
+                      )}
+                    >
+                      {v}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </api.ui.Section>
+        </div>
       )}
     </div>
   );
@@ -509,11 +504,19 @@ function StorageTab() {
 
   return (
     <div className={tw("flex h-full flex-col")}>
-      <div className={tw("flex shrink-0 items-center justify-between border-b border-border-subtle px-2 py-1.5")}>
-        <span className={SECTION_LABEL}>localStorage · {keys.length} keys</span>
-        <button onClick={refresh} className={tw("rounded px-1.5 py-0.5 text-text-muted hover:text-text-primary")}>
-          ↻
-        </button>
+      {/* Header only: the key list and editor below have to fill and scroll
+          in the tab's height, which the kit's Section doesn't. */}
+      <div className={cx(tw("shrink-0"), SECTION)}>
+        <api.ui.Section
+          title={`localStorage · ${keys.length} keys`}
+          right={
+            <api.ui.Button size="sm" variant="ghost" title="Refresh keys" onClick={refresh}>
+              ↻
+            </api.ui.Button>
+          }
+        >
+          {null}
+        </api.ui.Section>
       </div>
       <div className={tw("flex min-h-0 flex-1")}>
         <div className={tw("w-1/2 shrink-0 overflow-y-auto border-r border-border-subtle")}>
@@ -535,16 +538,19 @@ function StorageTab() {
               >
                 {k}
               </span>
-              <button
+              <api.ui.Button
+                size="sm"
+                variant="danger"
+                title="Delete key"
+                aria-label={`Delete ${k}`}
+                className={tw("shrink-0 opacity-0 group-hover:opacity-100")}
                 onClick={(e) => {
                   e.stopPropagation();
                   remove(k);
                 }}
-                title="Delete key"
-                className={tw("shrink-0 px-1 text-text-muted opacity-0 hover:text-red-400 group-hover:opacity-100")}
               >
                 ×
-              </button>
+              </api.ui.Button>
             </div>
           ))}
         </div>
@@ -556,28 +562,15 @@ function StorageTab() {
               <div className={tw("mb-1 truncate font-code text-text-secondary")} title={sel}>
                 {sel}
               </div>
-              <textarea
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                spellCheck={false}
-                className={tw(
-                  "min-h-0 flex-1 resize-none rounded bg-surface-2 p-2 font-code text-[11px] text-text-primary outline-none focus:bg-surface-3",
-                )}
-              />
+              <api.ui.TextArea mono value={draft} onChange={setDraft} className={tw("min-h-0 flex-1")} />
               <div className={tw("mt-1.5 flex items-center justify-end gap-1.5")}>
-                {saveError && <span className={tw("mr-auto text-red-400")}>{saveError}</span>}
-                <button
-                  onClick={() => void navigator.clipboard?.writeText(draft)}
-                  className={tw("rounded bg-surface-3 px-2 py-1 text-text-secondary hover:text-text-primary")}
-                >
+                {saveError && <span className={tw("mr-auto text-label-red")}>{saveError}</span>}
+                <api.ui.Button size="sm" variant="secondary" onClick={() => void navigator.clipboard?.writeText(draft)}>
                   Copy
-                </button>
-                <button
-                  onClick={save}
-                  className={tw("rounded bg-slider-fill px-2 py-1 font-medium text-white hover:opacity-80")}
-                >
+                </api.ui.Button>
+                <api.ui.Button size="sm" variant="primary" onClick={save}>
                   Save
-                </button>
+                </api.ui.Button>
               </div>
             </>
           )}
@@ -589,14 +582,11 @@ function StorageTab() {
 
 // ─── Native (Electron) ──────────────────────────────────────────────────────
 
-function NativeButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+function NativeButton({ onClick, title, children }: { onClick: () => void; title?: string; children: ReactNode }) {
   return (
-    <button
-      onClick={onClick}
-      className={tw("rounded bg-surface-3 px-2.5 py-1 text-text-secondary hover:bg-surface-4 hover:text-text-primary")}
-    >
+    <api.ui.Button size="sm" variant="secondary" title={title} onClick={onClick}>
       {children}
-    </button>
+    </api.ui.Button>
   );
 }
 
@@ -625,7 +615,7 @@ function NativeTab() {
   if (!dt && !native) {
     return (
       <div className={tw("flex h-full items-center justify-center px-6 text-center text-text-muted")}>
-        Native tools require the SafeLight desktop app. In a browser, use your browser's own DevTools (F12).
+        Native tools require the Safelight desktop app. In a browser, use your browser's own DevTools (F12).
       </div>
     );
   }
@@ -641,66 +631,85 @@ function NativeTab() {
 
   return (
     <div className={tw("flex h-full flex-col overflow-y-auto")}>
-      <div className={tw("border-b border-border-subtle px-2 py-1.5 text-[10px] uppercase tracking-widest text-text-muted")}>
-        Chrome DevTools
-      </div>
-      <div className={tw("flex flex-wrap gap-1.5 p-2")}>
-        {dt ? (
-          <>
-            <NativeButton onClick={() => void act(() => dt.open("detach"), "Open DevTools")}>Open ⧉</NativeButton>
-            <NativeButton onClick={() => void act(() => dt.open("bottom"), "Dock bottom")}>Dock ▾</NativeButton>
-            <NativeButton onClick={() => void act(() => dt.toggle(), "Toggle")}>Toggle</NativeButton>
-            <NativeButton onClick={() => void act(() => dt.close(), "Close")}>Close</NativeButton>
-          </>
-        ) : (
-          <span className={tw("text-text-muted")}>DevTools control unavailable (older desktop build).</span>
-        )}
+      <div className={SECTION}>
+        <api.ui.Section title="DevTools">
+          <div className={tw("flex flex-wrap gap-1.5")}>
+            {dt ? (
+              <>
+                <NativeButton
+                  title="Open DevTools in its own window"
+                  onClick={() => void act(() => dt.open("detach"), "Open DevTools")}
+                >
+                  Open ⧉
+                </NativeButton>
+                <NativeButton
+                  title="Open DevTools docked along the bottom of this window"
+                  onClick={() => void act(() => dt.open("bottom"), "Dock bottom")}
+                >
+                  Dock bottom
+                </NativeButton>
+                <NativeButton title="Show or hide DevTools" onClick={() => void act(() => dt.toggle(), "Toggle")}>
+                  Toggle
+                </NativeButton>
+                <NativeButton title="Close DevTools" onClick={() => void act(() => dt.close(), "Close")}>
+                  Close
+                </NativeButton>
+              </>
+            ) : (
+              <span className={tw("text-text-muted")}>DevTools control unavailable (older desktop build).</span>
+            )}
+          </div>
+        </api.ui.Section>
       </div>
 
-      <div className={SECTION_HEADER}>Renderer</div>
-      <div className={tw("flex flex-wrap gap-1.5 p-2")}>
-        <NativeButton onClick={() => (dt ? void act(() => dt.reload(false), "Reload") : location.reload())}>
-          Reload
-        </NativeButton>
-        {dt && <NativeButton onClick={() => void act(() => dt.reload(true), "Hard reload")}>Hard reload</NativeButton>}
+      <div className={SECTION}>
+        <api.ui.Section title="Renderer">
+          <div className={tw("flex flex-wrap gap-1.5")}>
+            <NativeButton onClick={() => (dt ? void act(() => dt.reload(false), "Reload") : location.reload())}>
+              Reload
+            </NativeButton>
+            {dt && <NativeButton onClick={() => void act(() => dt.reload(true), "Hard reload")}>Hard reload</NativeButton>}
+          </div>
+        </api.ui.Section>
       </div>
 
-      <div className={tw("flex items-center justify-between border-b border-t border-border-subtle px-2 py-1.5")}>
-        <span className={SECTION_LABEL}>Process metrics</span>
-        <button
-          onClick={() => void loadMetrics()}
-          title="Refresh metrics"
-          className={tw("rounded px-1.5 py-0.5 text-text-muted hover:text-text-primary")}
+      <div className={SECTION}>
+        <api.ui.Section
+          title="Process metrics"
+          right={
+            <api.ui.Button size="sm" variant="ghost" title="Refresh metrics" onClick={() => void loadMetrics()}>
+              ↻
+            </api.ui.Button>
+          }
         >
-          ↻
-        </button>
+          {metrics ? (
+            <table className={tw("w-full font-code")}>
+              <thead>
+                <tr className={tw("text-text-muted")}>
+                  <th className={tw("px-2 py-1 text-left font-normal")}>Process</th>
+                  <th className={METRIC_HEAD}>PID</th>
+                  <th className={METRIC_HEAD}>CPU %</th>
+                  <th className={METRIC_HEAD}>Memory</th>
+                </tr>
+              </thead>
+              <tbody>
+                {metrics.map((m) => (
+                  <tr key={m.pid} className={tw("border-t border-border-subtle/50")}>
+                    <td className={tw("px-2 py-1 text-text-primary")}>{m.type}</td>
+                    <td className={METRIC_CELL}>{m.pid}</td>
+                    <td className={METRIC_CELL}>{m.cpuPercent.toFixed(1)}</td>
+                    <td className={METRIC_CELL}>{m.memoryMB.toFixed(0)} MB</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <div className={tw("text-text-muted")}>Metrics unavailable (older desktop build).</div>
+          )}
+        </api.ui.Section>
       </div>
-      {metrics ? (
-        <table className={tw("w-full font-code")}>
-          <thead>
-            <tr className={tw("text-text-muted")}>
-              <th className={tw("px-2 py-1 text-left font-normal")}>Process</th>
-              <th className={METRIC_HEAD}>PID</th>
-              <th className={METRIC_HEAD}>CPU %</th>
-              <th className={METRIC_HEAD}>Memory</th>
-            </tr>
-          </thead>
-          <tbody>
-            {metrics.map((m) => (
-              <tr key={m.pid} className={tw("border-t border-border-subtle/50")}>
-                <td className={tw("px-2 py-1 text-text-primary")}>{m.type}</td>
-                <td className={METRIC_CELL}>{m.pid}</td>
-                <td className={METRIC_CELL}>{m.cpuPercent.toFixed(1)}</td>
-                <td className={METRIC_CELL}>{m.memoryMB.toFixed(0)} MB</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      ) : (
-        <div className={tw("px-2 py-2 text-text-muted")}>Metrics unavailable (older desktop build).</div>
-      )}
 
-      {note && <div className={tw("px-2 py-2 text-amber-400")}>{note}</div>}
+      {note && <div className={tw("px-2 py-2 text-label-yellow")}>{note}</div>}
     </div>
   );
 }

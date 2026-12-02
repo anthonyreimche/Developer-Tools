@@ -12,28 +12,18 @@
 // prefixed classes; the type rejects a name this sheet doesn't define. Every
 // rule sits in `:where()`, at zero specificity, so a stylesheet that restyles
 // buttons or inputs (Custom Input Styling, a user's own CSS) wins over it as it
-// wins over core's layered utilities. The accessibility rules at the end
-// repeat core's Larger text and Title-case headings rules for these classes.
+// wins over core's layered utilities. The small text size and the heading
+// case and tracking come from core's tokens, which Larger text and Lowercase
+// headings re-map.
 
-import type { UiTokens } from "./safelight";
+import type { UITokens } from "./safelight";
 
 export const PREFIX = "sldt-";
 
 const sp = (n: number): string => `${n * 0.25}rem`;
 const mix = (color: string, percent: number): string => `color-mix(in oklab, ${color} ${percent}%, transparent)`;
 
-const SKY_400 = "oklch(74.6% 0.16 232.661)";
-const AMBER_400 = "oklch(82.8% 0.189 84.429)";
-const AMBER_500 = "oklch(76.9% 0.188 70.08)";
-const RED_400 = "oklch(70.4% 0.191 22.216)";
-const RED_500 = "oklch(63.7% 0.237 25.331)";
-const EMERALD_400 = "oklch(76.5% 0.177 163.223)";
-
-/** The failure and problem colours, for drawing the graph's edges and marks. */
-export const STATUS_RED = RED_400;
-export const STATUS_AMBER = AMBER_400;
-
-function utilities(t: UiTokens) {
+function utilities(t: UITokens) {
   return {
     absolute: "position: absolute",
     relative: "position: relative",
@@ -46,6 +36,8 @@ function utilities(t: UiTokens) {
     grid: "display: grid",
     "grid-cols-[auto_1fr]": "grid-template-columns: auto 1fr",
     "flex-1": "flex: 1",
+    grow: "flex-grow: 1",
+    "basis-40": `flex-basis: ${sp(40)}`,
     "flex-col": "flex-direction: column",
     "flex-wrap": "flex-wrap: wrap",
     "shrink-0": "flex-shrink: 0",
@@ -59,6 +51,7 @@ function utilities(t: UiTokens) {
     "gap-1.5": `gap: ${sp(1.5)}`,
     "gap-2": `gap: ${sp(2)}`,
     "gap-4": `gap: ${sp(4)}`,
+    "gap-x-2": `column-gap: ${sp(2)}`,
     "gap-x-2.5": `column-gap: ${sp(2.5)}`,
     "gap-x-3": `column-gap: ${sp(3)}`,
     "gap-y-0.5": `row-gap: ${sp(0.5)}`,
@@ -114,6 +107,7 @@ function utilities(t: UiTokens) {
     "overflow-hidden": "overflow: hidden",
     "overflow-y-auto": "overflow-y: auto",
     truncate: "overflow: hidden; text-overflow: ellipsis; white-space: nowrap",
+    "whitespace-nowrap": "white-space: nowrap",
     "whitespace-pre-wrap": "white-space: pre-wrap",
     "break-all": "word-break: break-all",
     "break-words": "overflow-wrap: break-word",
@@ -122,7 +116,6 @@ function utilities(t: UiTokens) {
     "text-center": "text-align: center",
     "text-left": "text-align: left",
     "text-right": "text-align: right",
-    "resize-none": "resize: none",
     "cursor-pointer": "cursor: pointer",
     "outline-none": "outline-style: none",
 
@@ -141,40 +134,29 @@ function utilities(t: UiTokens) {
     "bg-surface-1": `background-color: ${t.surface1}`,
     "bg-surface-2": `background-color: ${t.surface2}`,
     "bg-surface-3": `background-color: ${t.surface3}`,
-    "bg-surface-4": `background-color: ${t.surface4}`,
     "bg-accent": `background-color: ${t.accent}`,
-    "bg-slider-fill": `background-color: ${t.sliderFill}`,
-    "bg-red-500/5": `background-color: ${mix(RED_500, 5)}`,
-    "bg-red-500/80": `background-color: ${mix(RED_500, 80)}`,
-    "bg-amber-500/5": `background-color: ${mix(AMBER_500, 5)}`,
-    "bg-amber-500/80": `background-color: ${mix(AMBER_500, 80)}`,
+    "bg-label-red/5": `background-color: ${mix(t.labelRed, 5)}`,
+    "bg-label-yellow/5": `background-color: ${mix(t.labelYellow, 5)}`,
 
     "font-code": `font-family: ${t.fontCode}`,
     "font-normal": "font-weight: 400",
     "font-medium": "font-weight: 500",
-    "text-[9px]": "font-size: 9px",
-    "text-[10px]": "font-size: 10px",
-    "text-[11px]": "font-size: 11px",
+    "text-[11px]": `font-size: ${t.textSm}`,
     "text-[12px]": "font-size: 12px",
-    "leading-none": "line-height: 1",
-    "leading-relaxed": "line-height: 1.625",
     "tracking-wide": "letter-spacing: 0.025em",
-    "tracking-widest": "letter-spacing: 0.1em",
-    uppercase: "text-transform: uppercase",
+    "tracking-widest": `letter-spacing: ${t.headingTracking}`,
+    uppercase: `text-transform: ${t.headingCase}`,
 
     "text-text-primary": `color: ${t.textPrimary}`,
     "text-text-secondary": `color: ${t.textSecondary}`,
     "text-text-muted": `color: ${t.textMuted}`,
     "text-accent": `color: ${t.accent}`,
-    "text-white": `color: ${t.white}`,
-    "text-sky-400": `color: ${SKY_400}`,
-    "text-amber-400": `color: ${AMBER_400}`,
-    "text-red-400": `color: ${RED_400}`,
-    "text-emerald-400": `color: ${EMERALD_400}`,
+    "text-label-blue": `color: ${t.labelBlue}`,
+    "text-label-yellow": `color: ${t.labelYellow}`,
+    "text-label-red": `color: ${t.labelRed}`,
+    "text-label-green": `color: ${t.labelGreen}`,
 
     "opacity-0": "opacity: 0",
-    "opacity-50": "opacity: 0.5",
-    "opacity-80": "opacity: 0.8",
     "opacity-100": "opacity: 1",
     "transition-colors":
       "transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); transition-duration: 150ms",
@@ -185,20 +167,17 @@ function utilities(t: UiTokens) {
 }
 
 type Base = keyof ReturnType<typeof utilities>;
-type Variant = "group-hover" | "placeholder" | "focus" | "hover" | "@max-lg";
+type Variant = "group-hover" | "placeholder" | "hover" | "focus" | "@max-lg";
 
 /** The variants in use, in Tailwind's order: a later rule wins a tie. */
 const VARIANTS = [
   "group-hover:opacity-100",
   "placeholder:text-text-muted",
-  "focus:bg-surface-3",
   "hover:bg-surface-2",
   "hover:bg-surface-3",
-  "hover:bg-surface-4",
-  "hover:opacity-80",
-  "hover:text-red-400",
   "hover:text-text-primary",
   "hover:text-text-secondary",
+  "focus:bg-surface-3",
   "@max-lg:flex-col",
   "@max-lg:w-full",
   "@max-lg:max-h-32",
@@ -245,7 +224,7 @@ function variantRule(name: (typeof VARIANTS)[number], decls: string): string {
   return `@media (hover: hover) { :where(${c}:hover) { ${decls}; } }`;
 }
 
-export function devtoolsCss(t: UiTokens): string {
+export function devtoolsCss(t: UITokens): string {
   const table: Record<string, string> = utilities(t);
   const base = Object.entries(table)
     .filter(([, decls]) => decls !== "")
@@ -256,12 +235,6 @@ export function devtoolsCss(t: UiTokens): string {
     ...base,
     `:where(${c("space-y-px")} > :not(:last-child)) { margin-block-end: 1px; }`,
     ...variants,
-    `html.sl-larger-text ${c("text-[9px]")} { font-size: 11px !important; }`,
-    `html.sl-larger-text ${c("text-[10px]")} { font-size: 12px !important; }`,
-    `html.sl-larger-text ${c("text-[11px]")} { font-size: 13px !important; line-height: 1.45 !important; }`,
-    `html.sl-larger-text ${c("uppercase")} { text-transform: none !important; }`,
-    `html.sl-larger-text ${c("tracking-widest")} { letter-spacing: normal !important; }`,
-    `html.sl-title-headings ${c("uppercase")} { text-transform: capitalize !important; }`,
     "",
   ].join("\n");
 }

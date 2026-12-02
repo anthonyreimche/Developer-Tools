@@ -6,7 +6,7 @@ down a problem. Open it from View ▸ Developer Tools or with Ctrl+Alt+I.
 - **Console:** everything the app logs, with a text filter, a toggle per
   level, autoscroll and a JavaScript line to evaluate. The desktop app's
   security policy refuses `eval`, so there the line reports the refusal; the
-  Native tab opens the full Chrome DevTools console instead.
+  Native tab opens the full native DevTools console instead.
 - **Issues:** only the warnings, errors and uncaught exceptions. Its tab
   shows how many there are.
 - **System:** the app version, the Electron and Chromium versions, platform,
@@ -20,11 +20,11 @@ down a problem. Open it from View ▸ Developer Tools or with Ctrl+Alt+I.
 - **Pipeline:** the develop program the open photo renders with, or the one
   any process version would: core blocks, extension stages, conversions and
   every clip of the colour.
-- **Native:** open, dock, close and reload Chrome DevTools, and each
+- **Native:** open, dock, close and reload the native DevTools, and each
   process's CPU and memory, in the desktop app.
 
-The ⧉ button pops the panel out into its own window; Re-dock there puts it
-back. The console is captured only while the extension is enabled, and
+The top bar's bug button pops the panel out into its own window (in a
+browser, the panel's ⧉ button does); Re-dock there puts it back on the side it left. The console is captured only while the extension is enabled, and
 disabling it gives the console back untouched.
 
 ## Dev module

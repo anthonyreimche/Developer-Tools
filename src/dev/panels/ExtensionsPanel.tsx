@@ -20,8 +20,8 @@ export const TONE_TEXT: Readonly<Record<Tone, string>> = {
   running: tw("text-accent"),
   neutral: tw("text-text-secondary"),
   dim: tw("text-text-secondary"),
-  problem: tw("text-amber-400"),
-  failure: tw("text-red-400"),
+  problem: tw("text-label-yellow"),
+  failure: tw("text-label-red"),
 };
 
 const ROW = tw("flex w-full min-w-0 items-baseline gap-1.5 text-left hover:bg-surface-3");
@@ -68,19 +68,20 @@ export function ExtensionsPanel() {
                 </span>
               </button>
               {band.source === "dev" && reload && (
-                <button
-                  type="button"
+                <api.ui.Button
+                  size="sm"
+                  variant="ghost"
+                  className={tw("shrink-0")}
                   aria-label={`Reload ${band.name}`}
                   title="Reload from the dev folder"
                   onClick={() => void reload(band.extensionId)}
-                  className={tw("shrink-0 rounded px-1.5 text-text-secondary hover:bg-surface-3 hover:text-text-primary")}
                 >
                   ↻
-                </button>
+                </api.ui.Button>
               )}
             </div>
             {band.status.message && (
-              <div className={tw("break-words pl-3 pr-2 text-[11px] text-red-400")}>{band.status.message}</div>
+              <div className={tw("break-words pl-3 pr-2 text-[11px] text-label-red")}>{band.status.message}</div>
             )}
             {band.stages.length > 0 && (
               <ul>

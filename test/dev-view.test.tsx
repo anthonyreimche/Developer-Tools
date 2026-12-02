@@ -13,6 +13,7 @@ import { stopLiveRelay } from "../src/dev/sources";
 import { DevStatusBar } from "../src/dev/StatusBar";
 import { devView, resetDevView } from "../src/dev/store";
 import { React, initRuntime } from "../src/rt";
+import { classOf } from "../src/styles";
 import type { RegisteredProcessingStage } from "../src/safelight";
 import { extensionInfo, fakeApi, liveStatus, stageOf, type Rig, type RigOptions } from "./support/fake-api";
 
@@ -177,6 +178,40 @@ describe("DevModule", () => {
     expect((100 - after.x) / after.k).toBeCloseTo((100 - before.x) / before.k);
   });
 
+  it("keeps a narrow lane's upright label inside the lane head", () => {
+    mount();
+    const label = screen.getByText("Scene-linear");
+    expect(label.style.writingMode).toBe("vertical-rl");
+    expect(label.style.overflow).not.toBe("visible");
+    expect(parseFloat(label.style.maxHeight)).toBeGreaterThan(0);
+    const firstBand = document.querySelector<HTMLElement>("[data-band]");
+    expect(parseFloat(label.style.maxHeight)).toBeLessThan(parseFloat(firstBand?.style.top ?? "0"));
+  });
+
+  it("sinks the search field into the toolbar, as core's search fields do", () => {
+    mount();
+    const field = screen.getByPlaceholderText("Search extensions and stages…");
+    const bar = field.closest(`.${classOf("bg-surface-2")}`);
+    expect(bar).not.toBeNull();
+    expect(field.classList.contains(classOf("bg-surface-1"))).toBe(true);
+    expect(field.classList.contains(classOf("focus:bg-surface-3"))).toBe(true);
+  });
+
+  it("builds its toolbar from core's kit", () => {
+    mount();
+    expect(screen.getByPlaceholderText("Search extensions and stages…").dataset.kit).toBe("TextInput");
+    const all = screen.getByRole("button", { name: "All extensions" });
+    expect(all.dataset.kit).toBe("Button");
+    expect(all.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(all);
+    expect(screen.getByRole("button", { name: "All extensions" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "All extensions" }).dataset.variant).toBe("active");
+    expect(screen.getByRole("button", { name: "Empty phases" }).dataset.kit).toBe("Button");
+    for (const name of ["Fit", "Collapse all", "Expand all"]) {
+      expect(screen.getByRole("button", { name }).dataset.variant).toBe("ghost");
+    }
+  });
+
   it("runs on registry and pipeline rows alone without core's new seams", () => {
     mount({ seams: false });
     expect(screen.getByText("Alpha Tone")).toBeTruthy();
@@ -221,6 +256,24 @@ describe("Inspector", () => {
     expect(screen.getByText("Alpha")).toBeTruthy();
     expect(screen.getByText("A callback failed")).toBeTruthy();
     expect(screen.getByText("Processing stages")).toBeTruthy();
+    expect(screen.getByText("Extension").dataset.kitPart).toBe("title");
+  });
+
+  it("explains in tooltips, not in captions", () => {
+    mount({}, () => <InspectorPanel />);
+    act(() => devView().getState().select({ kind: "node", id: "band:a" }));
+    expect(screen.queryByText(/Writers come from/)).toBeNull();
+    expect(screen.getByText("Written").title).toBe(
+      "Writers come from each variable's recent history, so an older write may not show.",
+    );
+    act(() => devView().getState().select({ kind: "node", id: "core" }));
+    expect(screen.queryByText(/What core hands extensions/)).toBeNull();
+    expect(screen.getByText("Safelight core").title).toBe(
+      "What core hands extensions and stages, and what it takes back from them.",
+    );
+    act(() => devView().getState().select({ kind: "node", id: "stage:a.s" }));
+    expect(screen.queryByText(/Live values show/)).toBeNull();
+    expect(screen.getByText("Live").title).toBe("Live values show while a window has a live develop view");
   });
 });
 
@@ -231,6 +284,7 @@ describe("Extensions panel and status bar", () => {
     expect(screen.getByText("Turned off")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Alpha Tone/ }));
     expect(devView().getState().selection).toEqual({ kind: "node", id: "stage:a.s" });
+    expect(screen.getByRole("button", { name: "Reload Alpha" }).dataset.variant).toBe("ghost");
     fireEvent.click(screen.getByRole("button", { name: "Reload Alpha" }));
     expect(rig.extensions?.reloads).toEqual(["a"]);
   });

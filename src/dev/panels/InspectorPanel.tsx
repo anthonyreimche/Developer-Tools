@@ -9,7 +9,7 @@
 // two ends and what flows along it; a port its node and the edges at it.
 
 import type { ReactNode } from "react";
-import { React } from "../../rt";
+import { React, api } from "../../rt";
 import type { UniformDeclaration } from "../../safelight";
 import { cx, tw } from "../../styles";
 import { StatusBadge } from "../GraphView";
@@ -26,18 +26,22 @@ const CODE = tw("font-code text-[11px]");
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className={tw("border-b border-border-subtle/50 px-2 py-1.5")}>
-      <div className={tw("mb-1 text-[10px] uppercase tracking-widest text-text-muted")}>{title}</div>
-      {children}
+      <api.ui.Section title={title}>{children}</api.ui.Section>
     </section>
   );
 }
 
-function Facts({ rows }: { rows: readonly (readonly [string, ReactNode])[] }) {
+/** Term, value and an optional tooltip on the term. */
+type Fact = readonly [string, ReactNode, string?];
+
+function Facts({ rows }: { rows: readonly Fact[] }) {
   return (
     <dl className={tw("grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5")}>
-      {rows.map(([term, value]) => (
+      {rows.map(([term, value, tip]) => (
         <React.Fragment key={term}>
-          <dt className={MUTED}>{term}</dt>
+          <dt className={MUTED} title={tip}>
+            {term}
+          </dt>
           <dd className={tw("min-w-0 break-words")}>{value}</dd>
         </React.Fragment>
       ))}
@@ -132,8 +136,12 @@ function CoreInspector({ graph }: { graph: Graph }) {
   return (
     <>
       <Section title="Node">
-        <div className={tw("font-medium text-text-primary")}>Safelight core</div>
-        <div className={MUTED}>What core hands extensions and stages, and what it takes back from them.</div>
+        <div
+          className={tw("font-medium text-text-primary")}
+          title="What core hands extensions and stages, and what it takes back from them."
+        >
+          Safelight core
+        </div>
       </Section>
       {groups.map(([group, label]) => (
         <Section key={group} title={label}>
@@ -167,7 +175,7 @@ function BandInspector({ band }: { band: Band }) {
           {band.version && <span className={MUTED}>v{band.version}</span>}
           {band.source && <span className={MUTED}>{SOURCE_TEXT[band.source]}</span>}
         </div>
-        {band.status.message && <p className={tw("mt-1 break-words text-red-400")}>{band.status.message}</p>}
+        {band.status.message && <p className={tw("mt-1 break-words text-label-red")}>{band.status.message}</p>}
       </Section>
       <Section title="Contributions">
         {band.contributions.length === 0 ? (
@@ -187,12 +195,13 @@ function BandInspector({ band }: { band: Band }) {
         <Facts
           rows={[
             ["Subscribed", band.subscribed.length > 0 ? band.subscribed.join(", ") : "none"],
-            ["Written", band.written.length > 0 ? band.written.join(", ") : "none"],
+            [
+              "Written",
+              band.written.length > 0 ? band.written.join(", ") : "none",
+              "Writers come from each variable's recent history, so an older write may not show.",
+            ],
           ]}
         />
-        <p className={tw("mt-1 text-[11px] text-text-secondary")}>
-          Writers come from each variable's recent history, so an older write may not show.
-        </p>
       </Section>
       {info && (
         <Section title="Failures">
@@ -256,7 +265,7 @@ function StageInspector({ node, source }: { node: StageNode; source: LiveSource 
           <span className={tw("ml-1.5 text-text-secondary")}>{node.state.reason}</span>
         </div>
         {node.state.failure && (
-          <pre className={tw("mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded bg-surface-2 p-1.5 font-code text-[11px] text-red-400")}>
+          <pre className={tw("mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded bg-surface-2 p-1.5 font-code text-[11px] text-label-red")}>
             {node.state.failure.log}
           </pre>
         )}
@@ -323,36 +332,36 @@ function UniformTable({ node, values, source }: { node: StageNode; values: Stage
   if (rows.length === 0) return <div className={MUTED}>None.</div>;
   const derived = node.stage.derive !== undefined;
   return (
-    <>
-      <table className={tw("w-full")}>
-        <thead>
-          <tr className={MUTED}>
-            <th className={tw("pr-2 text-left font-normal")}>Key</th>
-            <th className={tw("pr-2 text-left font-normal")}>Type</th>
-            <th className={tw("pr-2 text-left font-normal")}>Default</th>
-            <th className={tw("text-left font-normal")}>{derived ? "Live (derived)" : "Live"}</th>
+    <table className={tw("w-full")}>
+      <thead>
+        <tr className={MUTED}>
+          <th className={tw("pr-2 text-left font-normal")}>Key</th>
+          <th className={tw("pr-2 text-left font-normal")}>Type</th>
+          <th className={tw("pr-2 text-left font-normal")}>Default</th>
+          <th
+            className={tw("text-left font-normal")}
+            title={source ? `Live values from ${source.window}` : "Live values show while a window has a live develop view"}
+          >
+            {derived ? "Live (derived)" : "Live"}
+          </th>
+        </tr>
+      </thead>
+      <tbody className={CODE}>
+        {rows.map((r) => (
+          <tr key={`${r.where}:${r.key}`} className={tw("align-top")}>
+            <td className={tw("pr-2 break-all")}>
+              {r.key}
+              {r.where && <span className={tw("ml-1 text-text-secondary")}>{r.where}</span>}
+            </td>
+            <td className={tw("pr-2 text-text-secondary")}>{r.decl ? r.decl.glslType : NONE}</td>
+            <td className={tw("pr-2 text-text-secondary")}>{r.decl ? formatValue(r.decl.default) : NONE}</td>
+            <td className={cx(tw("break-all"), values ? tw("text-text-primary") : tw("text-text-secondary"))}>
+              {formatValue(valueOf(values, node.stageId, r.key))}
+            </td>
           </tr>
-        </thead>
-        <tbody className={CODE}>
-          {rows.map((r) => (
-            <tr key={`${r.where}:${r.key}`} className={tw("align-top")}>
-              <td className={tw("pr-2 break-all")}>
-                {r.key}
-                {r.where && <span className={tw("ml-1 text-text-secondary")}>{r.where}</span>}
-              </td>
-              <td className={tw("pr-2 text-text-secondary")}>{r.decl ? r.decl.glslType : NONE}</td>
-              <td className={tw("pr-2 text-text-secondary")}>{r.decl ? formatValue(r.decl.default) : NONE}</td>
-              <td className={cx(tw("break-all"), values ? tw("text-text-primary") : tw("text-text-secondary"))}>
-                {formatValue(valueOf(values, node.stageId, r.key))}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className={tw("mt-1 text-[11px] text-text-secondary")}>
-        {source ? `Live values from ${source.window}.` : "Live values show while a window has a live develop view."}
-      </p>
-    </>
+        ))}
+      </tbody>
+    </table>
   );
 }
 

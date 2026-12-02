@@ -6,32 +6,13 @@
 // The Dev module's main view: a toolbar over the graph of every extension, the
 // stages each one registers and what the live view runs. Read-only.
 
-import type { ReactNode } from "react";
-import { React } from "../rt";
-import { cx, tw } from "../styles";
+import { React, api } from "../rt";
+import { tw } from "../styles";
 import { GraphView } from "./GraphView";
 import { layoutGraph } from "./layout";
 import { linkedTo } from "./model";
 import { useGraph, useHello, useModel } from "./sources";
 import { devView } from "./store";
-
-const TOOL = tw("rounded px-2 py-0.5 text-text-secondary hover:bg-surface-3 hover:text-text-primary");
-
-function Toggle({ pressed, onClick, children }: { pressed: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={pressed}
-      onClick={onClick}
-      className={cx(
-        tw("rounded px-2 py-0.5"),
-        pressed ? tw("bg-surface-3 text-text-primary") : tw("text-text-secondary hover:text-text-primary"),
-      )}
-    >
-      {children}
-    </button>
-  );
-}
 
 function Toolbar({ bandIds }: { bandIds: readonly string[] }) {
   const store = devView();
@@ -41,31 +22,30 @@ function Toolbar({ bandIds }: { bandIds: readonly string[] }) {
   const actions = store.getState();
   return (
     <div className={tw("flex shrink-0 flex-wrap items-center gap-1.5 border-b border-border-subtle bg-surface-2 px-2 py-1.5")}>
-      <input
-        value={search}
-        onChange={(e) => actions.setSearch(e.target.value)}
-        placeholder="Search extensions and stages…"
-        spellCheck={false}
-        className={tw(
-          "w-56 min-w-0 rounded bg-surface-1 px-2 py-1 text-text-primary outline-none placeholder:text-text-muted focus:bg-surface-3",
-        )}
-      />
-      <Toggle pressed={showAll} onClick={actions.toggleShowAll}>
+      <span className={tw("w-56 min-w-0")}>
+        <api.ui.TextInput
+          value={search}
+          onChange={actions.setSearch}
+          placeholder="Search extensions and stages…"
+          className={tw("bg-surface-1 focus:bg-surface-3")}
+        />
+      </span>
+      <api.ui.Button size="sm" variant="ghost" active={showAll} aria-pressed={showAll} onClick={actions.toggleShowAll}>
         All extensions
-      </Toggle>
-      <Toggle pressed={showEmpty} onClick={actions.toggleShowEmpty}>
+      </api.ui.Button>
+      <api.ui.Button size="sm" variant="ghost" active={showEmpty} aria-pressed={showEmpty} onClick={actions.toggleShowEmpty}>
         Empty phases
-      </Toggle>
+      </api.ui.Button>
       <span className={tw("flex-1")} />
-      <button type="button" className={TOOL} onClick={actions.requestFit}>
+      <api.ui.Button size="sm" variant="ghost" onClick={actions.requestFit}>
         Fit
-      </button>
-      <button type="button" className={TOOL} onClick={() => actions.setCollapsed(bandIds, true)}>
+      </api.ui.Button>
+      <api.ui.Button size="sm" variant="ghost" onClick={() => actions.setCollapsed(bandIds, true)}>
         Collapse all
-      </button>
-      <button type="button" className={TOOL} onClick={() => actions.setCollapsed(bandIds, false)}>
+      </api.ui.Button>
+      <api.ui.Button size="sm" variant="ghost" onClick={() => actions.setCollapsed(bandIds, false)}>
         Expand all
-      </button>
+      </api.ui.Button>
     </div>
   );
 }

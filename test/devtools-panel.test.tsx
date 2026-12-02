@@ -9,7 +9,7 @@ import { DevSettings } from "../src/DevSettings";
 import { DevTools, DevToolsPanel } from "../src/DevToolsPanel";
 import { clearLog, pushEntry } from "../src/log-capture";
 import { React, initRuntime } from "../src/rt";
-import type { NativeDetails } from "../src/safelight";
+import type { NativeDetails } from "../src/devtools-api";
 import { classOf } from "../src/styles";
 import { UNAVAILABLE_TEXT } from "../src/Unavailable";
 import { CONTROLS_TEST_ID, NATIVE, fakeApi, type Rig, type RigOptions } from "./support/fake-api";
@@ -91,6 +91,25 @@ describe("Console and Issues", () => {
     expect(screen.getByText("at x.js:1:1")).toBeTruthy();
   });
 
+  it("builds the toolbar and the Issues count from core's kit", () => {
+    mount();
+    act(() => pushEntry("error", ["broken"]));
+    expect(screen.getByPlaceholderText("Filter…").dataset.kit).toBe("TextInput");
+    const debug = screen.getByTitle("Toggle debug");
+    expect(debug.dataset.kit).toBe("Button");
+    expect(debug.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(debug);
+    expect(screen.getByTitle("Toggle debug").getAttribute("aria-pressed")).toBe("false");
+    const autoscroll = screen.getByTitle("Autoscroll to newest");
+    expect(autoscroll.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(autoscroll);
+    expect(screen.getByTitle("Autoscroll to newest").getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByTitle("Clear log").dataset.kit).toBe("Button");
+    const badge = within(screen.getByRole("button", { name: /^Issues/ })).getByText("1");
+    expect(badge.dataset.kit).toBe("Badge");
+    expect(badge.style.background).toBe("var(--color-label-red)");
+  });
+
   it("clears the log", () => {
     mount();
     act(() => pushEntry("log", ["gone soon"]));
@@ -136,9 +155,9 @@ describe("System", () => {
     const status = (feature: string) =>
       (screen.getByText(feature).closest("tr") as HTMLElement).querySelectorAll("td")[1];
     expect(status("gpu_compositing").textContent).toBe("enabled");
-    expect(status("gpu_compositing").className).toContain(classOf("text-emerald-400"));
+    expect(status("gpu_compositing").className).toContain(classOf("text-label-green"));
     expect(status("vulkan").textContent).toBe("disabled_off");
-    expect(status("vulkan").className).toContain(classOf("text-amber-400"));
+    expect(status("vulkan").className).toContain(classOf("text-label-yellow"));
   });
 
   it("leaves the GPU feature status out where the desktop build can't report it", async () => {
@@ -163,6 +182,9 @@ describe("System", () => {
     mount({ native: { ...NATIVE, gpuInfo } });
     await act(async () => tab("System"));
     expect(screen.getByText("enabled")).toBeTruthy();
+    expect(screen.getByText("Environment").dataset.kitPart).toBe("title");
+    expect(screen.getByText("GPU feature status").dataset.kitPart).toBe("title");
+    expect(screen.getByRole("button", { name: "↻ Refresh" }).dataset.kit).toBe("Button");
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "↻ Refresh" })));
     expect(screen.getByText("unavailable_software")).toBeTruthy();
     expect(gpuInfo).toHaveBeenCalledTimes(2);
@@ -194,6 +216,12 @@ describe("Storage", () => {
     expect(screen.getByText("localStorage · 2 keys")).toBeTruthy();
     fireEvent.click(screen.getByText("sl_theme"));
     const editor = screen.getByDisplayValue("dark");
+    expect(editor.dataset.kit).toBe("TextArea");
+    expect(editor.dataset.mono).toBe("true");
+    expect(screen.getByRole("button", { name: "Save" }).dataset.variant).toBe("primary");
+    expect(screen.getByRole("button", { name: "Copy" }).dataset.variant).toBe("secondary");
+    expect(screen.getByRole("button", { name: "Delete other" }).dataset.variant).toBe("danger");
+    expect(screen.getByText("localStorage · 2 keys").dataset.kitPart).toBe("title");
     fireEvent.change(editor, { target: { value: "light" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(localStorage.getItem("sl_theme")).toBe("light");
@@ -203,14 +231,68 @@ describe("Storage", () => {
   });
 });
 
+describe("in a narrow dock column", () => {
+  const has = (el: Element, name: Parameters<typeof classOf>[0]) => el.classList.contains(classOf(name));
+
+  it("wraps the tab row so every tab stays in reach, each tab on one line with its badge", () => {
+    mount();
+    act(() => pushEntry("error", ["broken"]));
+    const issues = screen.getByRole("button", { name: /^Issues/ });
+    const row = issues.parentElement as HTMLElement;
+    expect(has(row, "flex-wrap")).toBe(true);
+    for (const t of within(row).getAllByRole("button")) {
+      expect(has(t, "shrink-0")).toBe(true);
+      expect(has(t, "whitespace-nowrap")).toBe(true);
+    }
+  });
+
+  it("keeps the Console filter field wide enough to read, wrapping the buttons instead", () => {
+    mount();
+    const field = screen.getByPlaceholderText("Filter…");
+    expect(has(field, "basis-40")).toBe(true);
+    expect(has(field, "grow")).toBe(true);
+    expect(has(field, "flex-1")).toBe(false);
+  });
+
+  it("wraps long GPU feature names so the status column stays whole inside the column", async () => {
+    mount({ native: { ...NATIVE, gpuInfo: async () => ({ direct_rendering_display_compositor: "disabled_off_ok" }) } });
+    await act(async () => tab("System"));
+    const [name, status] = (screen.getByText("direct_rendering_display_compositor").closest("tr") as HTMLElement).querySelectorAll("td");
+    expect(has(name, "wrap-anywhere")).toBe(true);
+    expect(has(name, "w-36")).toBe(false);
+    expect(has(status, "whitespace-nowrap")).toBe(true);
+  });
+});
+
 describe("Native", () => {
-  it("drives the window's Chrome DevTools through the host", async () => {
+  it("heads its sections with the kit's Section, naming no other program", async () => {
+    mount();
+    await act(async () => tab("Native"));
+    const titles = [...document.querySelectorAll('[data-kit="Section"] > [data-kit-part="header"] > [data-kit-part="title"]')].map(
+      (el) => el.textContent,
+    );
+    expect(titles).toEqual(["DevTools", "Renderer", "Process metrics"]);
+    expect(screen.queryByText(/Chrome/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Toggle" }).dataset.variant).toBe("secondary");
+    expect(screen.getByTitle("Refresh metrics").dataset.kit).toBe("Button");
+  });
+
+  it("drives the window's DevTools through the host", async () => {
     const rig = mount();
     tab("Native");
-    for (const name of ["Open ⧉", "Dock ▾", "Toggle", "Close", "Reload", "Hard reload"]) {
+    for (const name of ["Open ⧉", "Dock bottom", "Toggle", "Close", "Reload", "Hard reload"]) {
       await act(async () => fireEvent.click(screen.getByRole("button", { name })));
     }
     expect(rig.calls).toEqual(["open:detach", "open:bottom", "toggle", "close", "reload:false", "reload:true"]);
+  });
+
+  it("says what each DevTools button does in a tooltip, with no dropdown arrow on Dock", () => {
+    mount();
+    tab("Native");
+    expect(screen.queryByText(/▾/)).toBeNull();
+    for (const name of ["Open ⧉", "Dock bottom", "Toggle", "Close"]) {
+      expect(screen.getByRole("button", { name }).title).not.toBe("");
+    }
   });
 
   it("says a failed call inline", async () => {
@@ -267,15 +349,22 @@ describe("Native", () => {
   it("points at the browser's own DevTools outside the desktop app", () => {
     mount({ desktop: false });
     tab("Native");
-    expect(screen.getByText(/Native tools require the SafeLight desktop app/)).toBeTruthy();
+    expect(screen.getByText(/Native tools require the Safelight desktop app/)).toBeTruthy();
   });
 });
 
 describe("popping out", () => {
-  it("opens its own window and closes the docked panel", () => {
+  it("leaves popping out to core's top-bar button in the desktop app, where a page can't open windows", () => {
+    const open = vi.spyOn(window, "open");
+    mount();
+    expect(screen.queryByTitle("Open in a separate window")).toBeNull();
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it("opens its own window in a browser and closes the docked panel", () => {
     const opened = { focus: vi.fn(), closed: false };
     const open = vi.spyOn(window, "open").mockReturnValue(opened as unknown as Window);
-    const rig = mount();
+    const rig = mount({ desktop: false });
     rig.open.add("core.devtools");
     fireEvent.click(screen.getByTitle("Open in a separate window"));
     expect(open).toHaveBeenCalledWith(expect.stringMatching(/\?devtools=1$/), "safelight-devtools", "width=760,height=600");
@@ -290,7 +379,8 @@ describe("popping out", () => {
     const close = vi.spyOn(window, "close").mockImplementation(() => undefined);
     const rig = mount({}, () => <DevTools />);
     expect(rig.overlays).toContain("--color-surface-2");
-    expect(document.title).toBe("SafeLight — Developer Tools");
+    expect(document.title).toBe("Safelight — Developer Tools");
+    expect(screen.getByTitle("Close and re-dock in the main window").dataset.kit).toBe("Button");
     expect(screen.queryByTitle("Open in a separate window")).toBeNull();
 
     const main = new BroadcastChannel(CTL_CHANNEL);
@@ -322,12 +412,39 @@ describe("popping out", () => {
     popped.postMessage({ type: "reattach" });
     await delivery();
     expect(rig.open.has("core.devtools")).toBe(true);
+    expect(rig.placements).toEqual([{ direction: "right" }]);
     popped.close();
   });
 
+  it("re-docks the panel on the side it was docked on before it popped out", async () => {
+    const rig = mount({ desktop: false, placement: "right" }, () => <DevTools />);
+    initDevtoolsDetachSync();
+    cleanup();
+    const popped = new BroadcastChannel(CTL_CHANNEL);
+    popped.postMessage({ type: "reattach" });
+    await delivery();
+    expect(rig.open.has("core.devtools")).toBe(true);
+    expect(rig.placements).toEqual([{ direction: "right" }]);
+    popped.close();
+  });
+
+  it("re-docks on the left when it left the left rail, and floats again when it left floating", async () => {
+    for (const [side, at] of [["left", { direction: "left" }], ["float", undefined]] as const) {
+      const rig = mount({ desktop: false, placement: side }, () => <DevTools />);
+      initDevtoolsDetachSync();
+      cleanup();
+      const popped = new BroadcastChannel(CTL_CHANNEL);
+      popped.postMessage({ type: "reattach" });
+      await delivery();
+      expect(rig.placements).toEqual([at]);
+      popped.close();
+      teardownDevtoolsDetachSync();
+    }
+  });
+
   it("renders the docked panel in the main window", () => {
-    mount({}, () => <DevTools />);
-    expect(screen.getByTitle("Open in a separate window")).toBeTruthy();
+    mount({ desktop: false }, () => <DevTools />);
+    expect(screen.getByTitle("Open in a separate window").dataset.kit).toBe("Button");
     expect(screen.queryByText("Developer Tools")).toBeNull();
   });
 });
@@ -335,8 +452,15 @@ describe("popping out", () => {
 describe("Preferences ▸ Developer Tools", () => {
   it("shows core's dev-folder controls in their settings layout", () => {
     mount({}, () => <DevSettings />);
-    expect(screen.getByText("Development extensions folder")).toBeTruthy();
-    expect(screen.getByTestId(CONTROLS_TEST_ID).textContent).toBe("settings");
+    const label = screen.getByText("Development extensions folder");
+    expect(label.dataset.kitPart).toBe("label");
+    const field = label.closest('[data-kit="Field"]');
+    const hint = field?.querySelector('[data-kit-part="hint"]');
+    expect(hint?.textContent).toMatch(/^Point Safelight at a local folder/);
+    const controls = screen.getByTestId(CONTROLS_TEST_ID);
+    expect(controls.textContent).toBe("settings");
+    expect(field?.contains(controls)).toBe(true);
+    expect(hint && controls.compareDocumentPosition(hint) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("says the folder needs the desktop app outside it", () => {

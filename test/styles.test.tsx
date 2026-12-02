@@ -1,5 +1,5 @@
 // The stylesheet that stands in for core's Tailwind utilities: core's values,
-// zero specificity, core's accessibility rules, and a rule behind every class
+// zero specificity, core's type tokens, and a rule behind every class
 // the panel and the Dev module render.
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -9,6 +9,7 @@ import { clearLog, pushEntry } from "../src/log-capture";
 import { React, initRuntime } from "../src/rt";
 import { PREFIX, classOf, cx, devtoolsCss, tw } from "../src/styles";
 import { DevModule } from "../src/dev/DevModule";
+import { toneColour } from "../src/dev/palette";
 import { ConsolePanel } from "../src/dev/panels/TabPanels";
 import { ExtensionsPanel } from "../src/dev/panels/ExtensionsPanel";
 import { InspectorPanel } from "../src/dev/panels/InspectorPanel";
@@ -40,7 +41,23 @@ describe("devtoolsCss", () => {
     expect(css).toContain(
       `:where(.${classOf("border-border-subtle/50")}) { border-color: color-mix(in oklab, var(--color-border-subtle) 50%, transparent); }`,
     );
-    expect(css).toContain(`:where(.${classOf("text-amber-400")}) { color: oklch(82.8% 0.189 84.429); }`);
+  });
+
+  it("takes the status colours from the theme's label tokens", () => {
+    expect(css).toContain(`:where(.${classOf("text-label-yellow")}) { color: var(--color-label-yellow); }`);
+    expect(css).toContain(`:where(.${classOf("text-label-red")}) { color: var(--color-label-red); }`);
+    expect(css).toContain(`:where(.${classOf("text-label-green")}) { color: var(--color-label-green); }`);
+    expect(css).toContain(`:where(.${classOf("text-label-blue")}) { color: var(--color-label-blue); }`);
+    expect(css).toContain(
+      `:where(.${classOf("bg-label-red/5")}) { background-color: color-mix(in oklab, var(--color-label-red) 5%, transparent); }`,
+    );
+    expect(css).not.toMatch(/oklch/);
+  });
+
+  it("draws the graph's failure and problem marks in the theme's label colours", () => {
+    expect(toneColour("failure", "base", TOKENS)).toBe(TOKENS.labelRed);
+    expect(toneColour("problem", "base", TOKENS)).toBe(TOKENS.labelYellow);
+    expect(toneColour("running", "base", TOKENS)).toBe("base");
   });
 
   it("keeps hover behind a hover-capable pointer, as Tailwind does", () => {
@@ -53,6 +70,11 @@ describe("devtoolsCss", () => {
     expect(css).toContain(`:where(.${classOf("placeholder:text-text-muted")})::placeholder { color: var(--color-text-muted); }`);
   });
 
+  it("tints a focused field over its resting colour, as core's focus: utilities do", () => {
+    expect(css).toContain(`:where(.${classOf("focus:bg-surface-3")}:focus) { background-color: var(--color-surface-3); }`);
+    expect(css.indexOf(`.${classOf("focus:bg-surface-3")}`)).toBeGreaterThan(css.indexOf(`.${classOf("bg-surface-1")})`));
+  });
+
   it("switches @max-lg utilities on below Tailwind's @lg container width", () => {
     expect(css).toContain(`:where(.${classOf("@container")}) { container-type: inline-size; }`);
     expect(css).toContain(
@@ -62,19 +84,21 @@ describe("devtoolsCss", () => {
     expect(css.indexOf(classOf("@max-lg:w-full"))).toBeGreaterThan(css.indexOf(`.${classOf("w-56")})`));
   });
 
-  it("puts every rule at zero specificity except core's accessibility overrides", () => {
-    const plain = lines.filter((line) => !line.includes(":where(") && !line.startsWith("html.sl-"));
+  it("puts every rule at zero specificity", () => {
+    const plain = lines.filter((line) => !line.includes(":where("));
     expect(plain).toEqual([]);
   });
 
-  it("repeats core's Larger text and Title-case headings rules", () => {
-    expect(css).toContain(`html.sl-larger-text .${classOf("text-[9px]")} { font-size: 11px !important; }`);
-    expect(css).toContain(`html.sl-larger-text .${classOf("text-[10px]")} { font-size: 12px !important; }`);
-    expect(css).toContain(
-      `html.sl-larger-text .${classOf("text-[11px]")} { font-size: 13px !important; line-height: 1.45 !important; }`,
-    );
-    expect(css).toContain(`html.sl-larger-text .${classOf("uppercase")} { text-transform: none !important; }`);
-    expect(css).toContain(`html.sl-title-headings .${classOf("uppercase")} { text-transform: capitalize !important; }`);
+  it("takes the small text size and the heading case from the theme's tokens", () => {
+    expect(css).toContain(`:where(.${classOf("text-[11px]")}) { font-size: var(--sl-text-sm); }`);
+    expect(css).toContain(`:where(.${classOf("uppercase")}) { text-transform: var(--sl-heading-case); }`);
+    expect(css).toContain(`:where(.${classOf("tracking-widest")}) { letter-spacing: var(--sl-heading-tracking); }`);
+  });
+
+  it("leaves Larger text and Lowercase headings to core's variables", () => {
+    expect(css).not.toContain("sl-larger-text");
+    expect(css).not.toContain("sl-title-headings");
+    expect(css).not.toContain("font-size: 11px");
   });
 
   it("has a rule for every class the panel renders", async () => {
@@ -119,7 +143,7 @@ describe("devtoolsCss", () => {
         stageOf("a", "a.s", {
           phase: "tone-map",
           uniforms: [{ key: "amount", glslType: "float", default: 0 }],
-          passes: [{ iterations: { key: "amount", max: 4 } }],
+          passes: [{ glsl: "", iterations: { key: "amount", max: 4 } }],
           textures: [{ key: "lut", kind: "lut" }],
           produces: [{ name: "a_v", glslType: "float" }],
           dormantWhen: { amount: 0 },

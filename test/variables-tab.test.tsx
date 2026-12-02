@@ -37,7 +37,9 @@ describe("VariablesTab", () => {
     renderTab();
     const item = screen.getByRole("button", { name: /map\.overlays/ });
     expect(item.textContent).toContain("rev 1");
-    expect(screen.getByLabelText("1 refused or lost")).toBeTruthy();
+    const badge = screen.getByLabelText("1 refused or lost").querySelector('[data-kit="Badge"]');
+    expect(badge?.textContent).toBe("1");
+    expect(badge instanceof HTMLElement && badge.style.background).toBe("var(--color-label-yellow)");
     expect(screen.getByText("Lines and points drawn on the Map.")).toBeTruthy();
     expect(screen.getByText("map (this window)", { selector: "dd" })).toBeTruthy();
     expect(screen.getByText(/refused: hadn't seen rev 1 by map \(this window\)/)).toBeTruthy();
@@ -103,7 +105,12 @@ describe("VariablesTab", () => {
     const reg = rig().variables;
     reg.scoped("map").register("map.overlays", { initial: {} });
     renderTab();
+    expect(screen.getByRole("button", { name: "Edit value" }).dataset.variant).toBe("ghost");
     fireEvent.click(screen.getByRole("button", { name: "Edit value" }));
+    expect(screen.getByLabelText("New value (JSON)").dataset.kit).toBe("TextArea");
+    expect(screen.getByLabelText("New value (JSON)").dataset.mono).toBe("true");
+    expect(screen.getByRole("button", { name: "Save" }).dataset.variant).toBe("primary");
+    expect(screen.getByRole("button", { name: "Cancel" }).dataset.variant).toBe("ghost");
     fireEvent.change(screen.getByLabelText("New value (JSON)"), { target: { value: '{"z": 3}' } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     const s = reg.scoped("anyone").get<{ z: number }>("map.overlays");

@@ -18,7 +18,7 @@ import {
   type GraphOptions,
 } from "../src/dev/model";
 import type { PipelineRow, RegisteredProcessingStage, RegistryState, VariableInspection } from "../src/safelight";
-import { emptyRegistry, extensionInfo, liveStatus, stageOf } from "./support/fake-api";
+import { emptyRegistry, extensionInfo, gridFilterOf, liveStatus, panelOf, settingsOf, stageOf } from "./support/fake-api";
 
 function input(stages: RegisteredProcessingStage[], more: Partial<GraphInput> = {}): GraphInput {
   return {
@@ -55,8 +55,6 @@ const stageRow = (id: string): PipelineRow => ({
   floors: [],
 });
 
-const panel = (extensionId: string) => ({ extensionId });
-
 describe("bands", () => {
   it("makes one band per extension, core's first as Safelight with the app version, the rest by name", () => {
     const g = graphOf(
@@ -70,7 +68,7 @@ describe("bands", () => {
   });
 
   it("shows only bands with stages or a problem unless All extensions is on", () => {
-    const registry: RegistryState = { ...emptyRegistry(), panels: { "quiet.panel": panel("quiet") } };
+    const registry: RegistryState = { ...emptyRegistry(), panels: { "quiet.panel": panelOf("quiet") } };
     const i: GraphInput = {
       ...input([stageOf("busy", "busy.a")]),
       registry: { ...registry, processingStages: { "busy.a": stageOf("busy", "busy.a") } },
@@ -167,7 +165,7 @@ describe("ports", () => {
       input([
         stageOf("a", "a.full", {
           uniforms: [{ key: "amount", glslType: "float", default: 0 }],
-          passes: [{ uniforms: [{ key: "radius", glslType: "float", default: 1 }] }, {}],
+          passes: [{ glsl: "", uniforms: [{ key: "radius", glslType: "float", default: 1 }] }, { glsl: "" }],
           derive: () => ({}),
           consumes: ["a_mask"],
           produces: [{ name: "a_detail", glslType: "float" }],
@@ -205,9 +203,9 @@ describe("ports", () => {
     const registry: RegistryState = {
       ...emptyRegistry(),
       processingStages: { "a.s": stageOf("a", "a.s", { uniforms: [{ key: "k", glslType: "float", default: 0 }] }) },
-      panels: { "a.panel": panel("a") },
-      gridFilters: { "a.filter": panel("a") },
-      settings: { a: panel("a") },
+      panels: { "a.panel": panelOf("a") },
+      gridFilters: { "a.filter": gridFilterOf("a") },
+      settings: { a: settingsOf("a") },
     };
     const band = graphOf({ ...input([]), registry }).bands[0];
     expect(band.inPorts.map((p) => p.id)).toEqual(["params", "catalogue", "settings"]);
@@ -285,7 +283,7 @@ describe("edges", () => {
     const registry: RegistryState = {
       ...emptyRegistry(),
       processingStages: { "a.s": stageOf("a", "a.s"), "b.s": stageOf("b", "b.s") },
-      panels: { "b.panel": panel("b") },
+      panels: { "b.panel": panelOf("b") },
     };
     const i = { ...input([]), registry };
     expect(ofKind(graphOf(i), "registration")).toEqual([]);

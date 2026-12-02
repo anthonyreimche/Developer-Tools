@@ -88,6 +88,36 @@ function item(text: string): HTMLLIElement {
 
 const pick = (version: string) => fireEvent.click(screen.getByRole("button", { name: version }));
 
+describe("PipelineTab version picker", () => {
+  it("is the kit's SegmentedControl", () => {
+    mount();
+    expect(screen.getByRole("button", { name: "v2" }).closest('[data-kit="SegmentedControl"]')).not.toBeNull();
+    pick("v3");
+    expect(shown()).toBe("v3");
+  });
+});
+
+// jsdom lays nothing out, so these pin the classes that let the tab fit the Dev
+// module's narrow rail with Larger text on.
+describe("PipelineTab in a narrow rail", () => {
+  const has = (el: Element | null, name: Parameters<typeof classOf>[0]) => el?.classList.contains(classOf(name)) ?? false;
+
+  it("wraps the header rather than squeeze the version picker, whose group hides what overflows", () => {
+    mount({ photoId: "p1" });
+    const picker = screen.getByRole("button", { name: "v3" }).closest('[data-kit="SegmentedControl"]');
+    const holder = picker?.parentElement ?? null;
+    expect(has(holder, "shrink-0")).toBe(true);
+    expect(has(holder?.parentElement ?? null, "flex-wrap")).toBe(true);
+  });
+
+  it("wraps a long stage id instead of scrolling the list sideways", () => {
+    mount({ rows: allVersions([stage("safelight.crop.geometry", "Crop", { domain: undefined })]) });
+    const id = screen.getByText("safelight.crop.geometry");
+    expect(has(id.parentElement, "flex-wrap")).toBe(true);
+    expect(has(screen.getByRole("list", { name: "Pipeline" }), "wrap-anywhere")).toBe(true);
+  });
+});
+
 describe("PipelineTab", () => {
   it("lists a legacy display stage with the clip ahead of it, and the input clips of the tools that need [0, 1]", () => {
     mount({
@@ -182,7 +212,7 @@ describe("PipelineTab", () => {
     ];
     mount({ photoId: "p1", version: 1, rows: { 1: transformRows(false), 2: transformRows(true), 3: transformRows(true) } });
     expect(screen.getByText("Transform: acme.filmic")).toBeTruthy();
-    expect(screen.getByText("skipToneShoulder: ignored on this version").className).toBe(classOf("text-amber-400"));
+    expect(screen.getByText("skipToneShoulder: ignored on this version").className).toBe(classOf("text-label-yellow"));
     pick("v2");
     expect(screen.getByText("skipToneShoulder: honoured").className).toBe("");
   });

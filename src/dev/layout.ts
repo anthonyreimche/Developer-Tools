@@ -28,7 +28,11 @@ export const NODE_W = 184;
 export const LANE_W = NODE_W + 2 * LANE_PAD;
 export const NARROW_LANE_W = 26;
 export const LANE_HEAD_H = 30;
-const TOP = LANE_HEAD_H + 10;
+/** The height one upper-case, widely tracked character takes in a narrow
+ *  lane's upright label, at core's small text size. */
+export const LANE_LABEL_CHAR_H = 9;
+const LANE_LABEL_PAD = 16;
+const LANE_HEAD_GAP = 10;
 export const HEADER_H = 28;
 export const PORT_ROW = 16;
 /** A port dot's diameter. The dot is centred on the port's point. */
@@ -105,6 +109,8 @@ export interface LaidEdge {
 export interface Layout {
   width: number;
   height: number;
+  /** The strip above the bands that holds the lane labels. */
+  laneHeadH: number;
   lanes: LaidLane[];
   core: Rect;
   corePorts: LaidCorePort[];
@@ -147,9 +153,12 @@ export function layoutGraph(graph: Graph, options: { showEmptyPhases: boolean })
     return laid;
   });
   const width = x + MARGIN;
+  const narrowLabel = Math.max(0, ...lanes.filter((l) => l.w < NODE_W).map((l) => l.label.length));
+  const laneHeadH = Math.max(LANE_HEAD_H, narrowLabel * LANE_LABEL_CHAR_H + LANE_LABEL_PAD);
+  const firstY = laneHeadH + LANE_HEAD_GAP;
   const laneById = new Map(lanes.map((l) => [l.id, l]));
 
-  let y = TOP;
+  let y = firstY;
   const bands: LaidBand[] = [];
   const nodes: LaidNode[] = [];
   const bandTop = new Map<string, number>();
@@ -202,7 +211,7 @@ export function layoutGraph(graph: Graph, options: { showEmptyPhases: boolean })
 
   const coreGroups: { label: string; y: number }[] = [];
   const corePorts: LaidCorePort[] = [];
-  let cy = TOP + CORE_HEAD_H;
+  let cy = firstY + CORE_HEAD_H;
   let group: CorePortGroup | null = null;
   for (const p of graph.core) {
     if (p.group !== group) {
@@ -216,8 +225,8 @@ export function layoutGraph(graph: Graph, options: { showEmptyPhases: boolean })
     ports.set(portKey(CORE_NODE, p.id), { x: CORE_W, y: py, facing: 1 });
     cy += PORT_ROW;
   }
-  const bandsEnd = bands.length > 0 ? y - BAND_GAP : TOP;
-  const core: Rect = { x: 0, y: TOP, w: CORE_W, h: Math.max(cy + 10, bandsEnd) - TOP };
+  const bandsEnd = bands.length > 0 ? y - BAND_GAP : firstY;
+  const core: Rect = { x: 0, y: firstY, w: CORE_W, h: Math.max(cy + 10, bandsEnd) - firstY };
   const height = Math.max(core.y + core.h, bandsEnd) + MARGIN;
 
   const coreIndex = new Map(graph.core.map((p, i) => [p.id, i]));
@@ -229,7 +238,7 @@ export function layoutGraph(graph: Graph, options: { showEmptyPhases: boolean })
     else nodesOfBand.set(n.band, [n]);
   }
   const below = (band: string) => (bandBottom.get(band) ?? 0) + BAND_GAP / 2;
-  const above = (band: string) => (bandTop.get(band) ?? TOP) - BAND_GAP / 2;
+  const above = (band: string) => (bandTop.get(band) ?? firstY) - BAND_GAP / 2;
   const laneGap = (n: LaidNode) => (laneById.get(n.lane)?.x ?? n.rect.x - LANE_PAD) + 6;
   const gutter = BAND_X - STUB;
   /** No node of `band` but `skip` sits on the horizontal run at y from x1 to x2. */
@@ -275,5 +284,5 @@ export function layoutGraph(graph: Graph, options: { showEmptyPhases: boolean })
     edges.push({ id: edge.id, edge, d, arrow: arrowAt(e) });
   }
 
-  return { width, height, lanes, core, corePorts, coreGroups, bands, nodes, ports, edges };
+  return { width, height, laneHeadH, lanes, core, corePorts, coreGroups, bands, nodes, ports, edges };
 }

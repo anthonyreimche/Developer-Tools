@@ -18,17 +18,17 @@ export function DevSettings() {
   const devtools = api.devtools;
 
   return (
-    <div className={tw("flex flex-col gap-4")}>
-      <div>
-        <div className={tw("text-[10px] uppercase tracking-widest text-text-muted")}>Development extensions folder</div>
-        <p className={tw("mt-1.5 text-[10px] leading-relaxed text-text-muted")}>
+    <api.ui.Field
+      label="Development extensions folder"
+      hint={
+        <>
           Point Safelight at a local folder of built extensions to load them live, without installing through
           GitHub. Point at a single extension's folder — a <code>safelight.json</code> manifest plus its built
           bundle, the same layout an installed extension uses — or at a parent folder whose immediate subfolders
           are each one. Loaded extensions appear under Extensions ▸ Dev.
-        </p>
-      </div>
-
+        </>
+      }
+    >
       {!devtools ? (
         <p className={NOTE}>{UNAVAILABLE_TEXT}</p>
       ) : !devtools.electron ? (
@@ -36,6 +36,6 @@ export function DevSettings() {
       ) : (
         <devtools.devFolder.Controls variant="settings" />
       )}
-    </div>
+    </api.ui.Field>
   );
 }

@@ -13,7 +13,7 @@ import type {
   SharedVariablesAPI,
   VariableHistoryItem,
   VariableInspection,
-  VariableInspector,
+  VariablesInspector,
   VariableWriter,
 } from "./safelight";
 import { cx, tw } from "./styles";
@@ -28,7 +28,7 @@ function formatBytes(n: number): string {
   return `${(n / 1048576).toFixed(1)} MB`;
 }
 
-function writerName(inspector: VariableInspector, w: VariableWriter): string {
+function writerName(inspector: VariablesInspector, w: VariableWriter): string {
   return `${w.extension} (${inspector.windowName(w.window)})`;
 }
 
@@ -38,7 +38,7 @@ export function VariablesTab() {
   return <VariablesView inspector={inspector} variables={api.variables} />;
 }
 
-function VariablesView({ inspector, variables }: { inspector: VariableInspector; variables: SharedVariablesAPI }) {
+function VariablesView({ inspector, variables }: { inspector: VariablesInspector; variables: SharedVariablesAPI }) {
   const count = React.useSyncExternalStore(inspector.subscribeChanges, inspector.changeCount);
   // `count` is the store's version: a new one means inspect() would differ.
   const list = React.useMemo(() => inspector.inspect(), [inspector, count]);
@@ -83,11 +83,8 @@ function VariablesView({ inspector, variables }: { inspector: VariableInspector;
                       rev {v.snapshot.revision.n} · {formatBytes(v.size)}
                     </span>
                     {problems > 0 && (
-                      <span
-                        aria-label={`${problems} refused or lost`}
-                        className={tw("shrink-0 rounded-full bg-amber-500/80 px-1 text-[9px] text-white")}
-                      >
-                        {problems}
+                      <span className={tw("shrink-0")} aria-label={`${problems} refused or lost`}>
+                        <api.ui.Badge color={api.ui.tokens.labelYellow}>{problems}</api.ui.Badge>
                       </span>
                     )}
                   </span>
@@ -103,7 +100,6 @@ function VariablesView({ inspector, variables }: { inspector: VariableInspector;
   );
 }
 
-const QUIET_BUTTON = tw("rounded px-1.5 py-0.5 text-text-secondary hover:bg-surface-3 hover:text-text-primary");
 const TERM = tw("text-text-muted");
 
 function VariableDetail({
@@ -112,7 +108,7 @@ function VariableDetail({
   variables,
 }: {
   v: VariableInspection;
-  inspector: VariableInspector;
+  inspector: VariablesInspector;
   variables: SharedVariablesAPI;
 }) {
   const [draft, setDraft] = React.useState<string | null>(null);
@@ -193,39 +189,31 @@ function VariableDetail({
         <summary className={tw("cursor-pointer text-text-muted")}>Value</summary>
         <div className={tw("my-1 flex items-center gap-2")}>
           {draft === null ? (
-            <button type="button" onClick={startEdit} className={QUIET_BUTTON}>
+            <api.ui.Button size="sm" variant="ghost" onClick={startEdit}>
               Edit value
-            </button>
+            </api.ui.Button>
           ) : (
             <>
-              <button type="button" onClick={save} className={tw("rounded px-1.5 py-0.5 text-accent hover:bg-surface-3")}>
+              <api.ui.Button size="sm" variant="primary" onClick={save}>
                 Save
-              </button>
-              <button
-                type="button"
+              </api.ui.Button>
+              <api.ui.Button
+                size="sm"
+                variant="ghost"
                 onClick={() => {
                   setDraft(null);
                   setResult(null);
                 }}
-                className={QUIET_BUTTON}
               >
                 Cancel
-              </button>
+              </api.ui.Button>
             </>
           )}
         </div>
         {draft === null ? (
           <pre className={tw("max-h-64 overflow-auto rounded bg-surface-2 p-1.5 font-code text-[11px]")}>{shown}</pre>
         ) : (
-          <textarea
-            aria-label="New value (JSON)"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            spellCheck={false}
-            className={tw(
-              "h-40 w-full rounded border border-border-subtle bg-surface-2 p-1.5 font-code text-[11px] text-text-primary",
-            )}
-          />
+          <api.ui.TextArea mono aria-label="New value (JSON)" value={draft} onChange={setDraft} className={tw("h-40")} />
         )}
         {result && <p className={tw("mt-1 text-text-secondary")}>{result}</p>}
       </details>
@@ -235,7 +223,7 @@ function VariableDetail({
         <table className={tw("w-full")}>
           <tbody>
             {[...v.history].reverse().map((h, i) => (
-              <tr key={`${h.time}-${i}`} className={h.outcome === "accepted" ? undefined : tw("text-amber-400")}>
+              <tr key={`${h.time}-${i}`} className={h.outcome === "accepted" ? undefined : tw("text-label-yellow")}>
                 <td className={tw("pr-2 align-top text-text-muted")}>{new Date(h.time).toLocaleTimeString()}</td>
                 <td className={tw("pr-2 align-top")}>{writerName(inspector, h.writer)}</td>
                 <td className={tw("pr-2 align-top")}>rev {h.revision.n}</td>
