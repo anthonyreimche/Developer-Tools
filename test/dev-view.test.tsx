@@ -100,6 +100,7 @@ describe("DevModule", () => {
 
   it("collapses a band to its header, and expands every band again", () => {
     mount();
+    expect(screen.getByRole("button", { name: "Collapse a" }).dataset.kit).toBe("Button");
     fireEvent.click(screen.getByRole("button", { name: "Collapse a" }));
     expect(node("stage:a.s")).toBeNull();
     expect(document.querySelector('[data-band="a"]')).toBeTruthy();
@@ -284,9 +285,29 @@ describe("Extensions panel and status bar", () => {
     expect(screen.getByText("Turned off")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Alpha Tone/ }));
     expect(devView().getState().selection).toEqual({ kind: "node", id: "stage:a.s" });
-    expect(screen.getByRole("button", { name: "Reload Alpha" }).dataset.variant).toBe("ghost");
+    expect(screen.getByRole("button", { name: "Reload Alpha" }).dataset.kitPart).toBe("action");
     fireEvent.click(screen.getByRole("button", { name: "Reload Alpha" }));
     expect(rig.extensions?.reloads).toEqual(["a"]);
+  });
+
+  it("draws its rows with the kit's list, each stage a level under its extension", () => {
+    const rig = mount({}, () => <ExtensionsPanel />);
+    act(() => rig.extensions?.set([extensionInfo("a", { name: "Alpha" })]));
+    const list = screen.getByRole("list", { name: "Extensions" });
+    expect(list.dataset.kit).toBe("List");
+    const band = screen.getByRole("button", { name: /^Alpha(?! Tone)/ }).closest("li");
+    const stage = screen.getByRole("button", { name: /Alpha Tone/ }).closest("li");
+    expect(band?.dataset.kit).toBe("ListRow");
+    expect(band?.dataset.indent).toBeUndefined();
+    expect(stage?.dataset.kit).toBe("ListRow");
+    expect(stage?.dataset.indent).toBe("1");
+  });
+
+  it("says why an extension failed under its row", () => {
+    const rig = mount({}, () => <ExtensionsPanel />);
+    act(() => rig.extensions?.set([extensionInfo("a", { name: "Alpha", failure: { reason: "threw", message: "boom" } })]));
+    const row = screen.getByRole("button", { name: /^Alpha(?! Tone)/ });
+    expect(row.querySelector('[data-kit-part="subtitle"]')?.textContent).toBe("boom");
   });
 
   it("expands a band the user collapsed when one of its stages is picked while the search hides it", () => {

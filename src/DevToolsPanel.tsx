@@ -19,6 +19,7 @@ import { VariablesTab } from "./VariablesTab";
 
 type Tab = "Console" | "Issues" | "System" | "Storage" | "Variables" | "Pipeline" | "Native";
 const TABS: Tab[] = ["Console", "Issues", "System", "Storage", "Variables", "Pipeline", "Native"];
+const asTab = (v: string): Tab => TABS.find((t) => t === v) ?? "Console";
 
 const LEVEL_STYLE: Record<LogLevel, string> = {
   log: tw("text-text-primary"),
@@ -64,37 +65,33 @@ export function DevToolsPanel({ fill = false }: { fill?: boolean } = {}) {
 
   return (
     <div className={cx(tw("flex flex-col text-[11px]"), fill ? tw("h-full") : tw("h-[420px]"))}>
-      <div className={tw("flex shrink-0 flex-wrap items-center gap-0.5 border-b border-border-subtle bg-surface-2 px-1")}>
-        {TABS.map((t) => (
-          <button
-            key={t}
-            onClick={() => setTab(t)}
-            className={cx(
-              tw("relative shrink-0 whitespace-nowrap px-2.5 py-1.5 tracking-wide transition-colors"),
-              tab === t ? tw("text-text-primary") : tw("text-text-muted hover:text-text-secondary"),
-            )}
-          >
-            {t}
-            {t === "Issues" && issueCount > 0 && (
-              <span className={tw("ml-1")}>
-                <api.ui.Badge color={api.ui.tokens.labelRed}>{issueCount > 999 ? "999+" : issueCount}</api.ui.Badge>
-              </span>
-            )}
-            {tab === t && <span className={tw("absolute inset-x-1.5 -bottom-px h-0.5 rounded bg-accent")} />}
-          </button>
-        ))}
-        <div className={tw("flex-1")} />
-        {canDetach && (
-          <api.ui.Button
-            size="sm"
-            variant="ghost"
-            className={tw("mr-1")}
-            title="Open in a separate window"
-            onClick={detachDevtools}
-          >
-            ⧉
-          </api.ui.Button>
-        )}
+      <div className={tw("shrink-0 bg-surface-2")}>
+        <api.ui.Tabs
+          ariaLabel="Developer Tools"
+          value={tab}
+          onChange={(v) => setTab(asTab(v))}
+          tabs={TABS.map((t) => ({
+            value: t,
+            label:
+              t === "Issues" && issueCount > 0 ? (
+                <>
+                  {t}
+                  <span className={tw("ml-1")}>
+                    <api.ui.Badge color={api.ui.tokens.labelRed}>{issueCount > 999 ? "999+" : issueCount}</api.ui.Badge>
+                  </span>
+                </>
+              ) : (
+                t
+              ),
+          }))}
+          right={
+            canDetach ? (
+              <api.ui.Button size="sm" variant="ghost" title="Open in a separate window" onClick={detachDevtools}>
+                ⧉
+              </api.ui.Button>
+            ) : undefined
+          }
+        />
       </div>
 
       <div className={tw("min-h-0 flex-1")}>
@@ -323,16 +320,15 @@ function Repl() {
   return (
     <div className={tw("flex shrink-0 items-center gap-1.5 border-t border-border-subtle bg-surface-2 px-2 py-1")}>
       <span className={tw("text-accent")}>›</span>
-      <input
+      <api.ui.TextInput
         value={code}
-        onChange={(e) => setCode(e.target.value)}
+        onChange={setCode}
         onKeyDown={onKey}
         placeholder="Evaluate JavaScript…"
+        aria-label="Evaluate JavaScript"
         spellCheck={false}
         autoComplete="off"
-        className={tw(
-          "min-w-0 flex-1 bg-transparent font-code text-text-primary outline-none placeholder:text-text-muted",
-        )}
+        className={tw("min-w-0 flex-1 font-code")}
       />
     </div>
   );

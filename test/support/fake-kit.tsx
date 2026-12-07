@@ -8,8 +8,11 @@ import type {
   BadgeProps,
   ButtonProps,
   FieldProps,
+  ListProps,
+  ListRowProps,
   SectionProps,
   SegmentedControlProps,
+  TabsProps,
   TextAreaProps,
   TextInputProps,
   UIKit,
@@ -59,6 +62,74 @@ function SegmentedControl({ value, onChange, options, size = "md" }: SegmentedCo
   );
 }
 
+function Tabs({ value, onChange, tabs, ariaLabel, right }: TabsProps) {
+  return (
+    <div data-kit="Tabs">
+      <div role="tablist" aria-label={ariaLabel}>
+        {tabs.map((t) => (
+          <button key={t.value} type="button" role="tab" title={t.title} aria-selected={value === t.value} onClick={() => onChange(t.value)}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {right}
+    </div>
+  );
+}
+
+function List({ children, ariaLabel }: ListProps) {
+  return (
+    <ol data-kit="List" aria-label={ariaLabel}>
+      {children}
+    </ol>
+  );
+}
+
+function ListRow({
+  label,
+  detail,
+  subtitle,
+  indent = 0,
+  leading,
+  selected = false,
+  current = false,
+  actions,
+  visible,
+  dimmed,
+  onToggleVisible,
+  onRename,
+  renaming,
+  onRenamingChange,
+  onRemove,
+  removeLabel,
+  onMouseEnter,
+  onMouseLeave,
+  ...rest
+}: ListRowProps) {
+  return (
+    <li data-kit="ListRow" data-indent={indent || undefined} data-selected={selected || current || undefined}>
+      <button type="button" aria-current={selected || current ? "true" : undefined} {...rest}>
+        {leading}
+        <span>{label}</span>
+        {detail != null && <span data-kit-part="detail">{detail}</span>}
+        {subtitle != null && <span data-kit-part="subtitle">{subtitle}</span>}
+      </button>
+      {actions?.map((a) => (
+        <button
+          key={a.label}
+          type="button"
+          data-kit-part="action"
+          aria-label={a.icon != null ? a.label : undefined}
+          title={a.title ?? a.label}
+          onClick={a.onClick}
+        >
+          {a.icon ?? a.label}
+        </button>
+      ))}
+    </li>
+  );
+}
+
 function Field({ label, hint, children }: FieldProps) {
   return (
     <div data-kit="Field">
@@ -91,9 +162,9 @@ function Badge({ children, color }: BadgeProps) {
 
 export type FakeKit = Pick<
   UIKit,
-  "Button" | "TextInput" | "TextArea" | "SegmentedControl" | "Field" | "Section" | "Badge" | "tokens"
+  "Button" | "TextInput" | "TextArea" | "SegmentedControl" | "Tabs" | "List" | "ListRow" | "Field" | "Section" | "Badge" | "tokens"
 >;
 
 export function fakeKit(tokens: UITokens): FakeKit {
-  return { Button, TextInput, TextArea, SegmentedControl, Field, Section, Badge, tokens };
+  return { Button, TextInput, TextArea, SegmentedControl, Tabs, List, ListRow, Field, Section, Badge, tokens };
 }

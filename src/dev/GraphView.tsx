@@ -494,14 +494,15 @@ function BandView({
         }}
         onClick={() => devView().getState().select({ kind: "node", id: b.id })}
       >
-        <button
-          type="button"
+        <api.ui.Button
+          size="sm"
+          variant="ghost"
           aria-label={`${laid.collapsed ? "Expand" : "Collapse"} ${b.name}`}
           onClick={toggle}
-          className={tw("shrink-0 rounded px-1 font-code text-text-secondary hover:bg-surface-3 hover:text-text-primary")}
+          className={tw("shrink-0 font-code")}
         >
           {laid.collapsed ? "[+]" : "[-]"}
-        </button>
+        </api.ui.Button>
         <span className={tw("min-w-0 truncate text-[12px] font-medium text-text-primary")}>{b.name}</span>
         {b.name !== b.extensionId && (
           <span className={tw("min-w-0 truncate font-code text-[11px] text-text-secondary")}>{b.extensionId}</span>

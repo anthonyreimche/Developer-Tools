@@ -10,8 +10,6 @@ function a(e) {
 	return {
 		absolute: "position: absolute",
 		relative: "position: relative",
-		"inset-x-1.5": `inset-inline: ${r(1.5)}`,
-		"-bottom-px": "bottom: -1px",
 		"@container": "container-type: inline-size",
 		block: "display: block",
 		flex: "display: flex",
@@ -28,7 +26,6 @@ function a(e) {
 		"justify-between": "justify-content: space-between",
 		"justify-center": "justify-content: center",
 		"justify-end": "justify-content: flex-end",
-		"gap-0.5": `gap: ${r(.5)}`,
 		"gap-1": `gap: ${r(1)}`,
 		"gap-1.5": `gap: ${r(1.5)}`,
 		"gap-2": `gap: ${r(2)}`,
@@ -43,7 +40,6 @@ function a(e) {
 		"w-1/2": "width: 50%",
 		"w-full": "width: 100%",
 		"min-w-0": "min-width: 0",
-		"h-0.5": `height: ${r(.5)}`,
 		"h-40": `height: ${r(40)}`,
 		"h-[38px]": "height: 38px",
 		"h-[420px]": "height: 420px",
@@ -59,7 +55,6 @@ function a(e) {
 		"ml-1.5": `margin-left: ${r(1.5)}`,
 		"ml-2": `margin-left: ${r(2)}`,
 		"ml-auto": "margin-left: auto",
-		"mr-1": `margin-right: ${r(1)}`,
 		"mr-auto": "margin-right: auto",
 		"mt-0.5": `margin-top: ${r(.5)}`,
 		"mt-1": `margin-top: ${r(1)}`,
@@ -70,17 +65,13 @@ function a(e) {
 		"px-1": `padding-inline: ${r(1)}`,
 		"px-1.5": `padding-inline: ${r(1.5)}`,
 		"px-2": `padding-inline: ${r(2)}`,
-		"px-2.5": `padding-inline: ${r(2.5)}`,
 		"px-3": `padding-inline: ${r(3)}`,
 		"px-6": `padding-inline: ${r(6)}`,
-		"py-0.5": `padding-block: ${r(.5)}`,
 		"py-1": `padding-block: ${r(1)}`,
 		"py-1.5": `padding-block: ${r(1.5)}`,
 		"py-2": `padding-block: ${r(2)}`,
 		"py-4": `padding-block: ${r(4)}`,
 		"pl-3": `padding-left: ${r(3)}`,
-		"pl-6": `padding-left: ${r(6)}`,
-		"pr-1": `padding-right: ${r(1)}`,
 		"pr-2": `padding-right: ${r(2)}`,
 		"overflow-auto": "overflow: auto",
 		"overflow-hidden": "overflow: hidden",
@@ -107,11 +98,9 @@ function a(e) {
 		"border-border": `border-color: ${e.border}`,
 		"border-border-subtle": `border-color: ${e.borderSubtle}`,
 		"border-border-subtle/50": `border-color: ${i(e.borderSubtle, 50)}`,
-		"bg-transparent": "background-color: transparent",
 		"bg-surface-1": `background-color: ${e.surface1}`,
 		"bg-surface-2": `background-color: ${e.surface2}`,
 		"bg-surface-3": `background-color: ${e.surface3}`,
-		"bg-accent": `background-color: ${e.accent}`,
 		"bg-label-red/5": `background-color: ${i(e.labelRed, 5)}`,
 		"bg-label-yellow/5": `background-color: ${i(e.labelYellow, 5)}`,
 		"font-code": `font-family: ${e.fontCode}`,
@@ -119,7 +108,6 @@ function a(e) {
 		"font-medium": "font-weight: 500",
 		"text-[11px]": `font-size: ${e.textSm}`,
 		"text-[12px]": "font-size: 12px",
-		"tracking-wide": "letter-spacing: 0.025em",
 		"tracking-widest": `letter-spacing: ${e.headingTracking}`,
 		uppercase: `text-transform: ${e.headingCase}`,
 		"text-text-primary": `color: ${e.textPrimary}`,
@@ -132,18 +120,13 @@ function a(e) {
 		"text-label-green": `color: ${e.labelGreen}`,
 		"opacity-0": "opacity: 0",
 		"opacity-100": "opacity: 1",
-		"transition-colors": "transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); transition-duration: 150ms",
 		group: "",
 		"space-y-px": ""
 	};
 }
 var o = [
 	"group-hover:opacity-100",
-	"placeholder:text-text-muted",
 	"hover:bg-surface-2",
-	"hover:bg-surface-3",
-	"hover:text-text-primary",
-	"hover:text-text-secondary",
 	"focus:bg-surface-3",
 	"@max-lg:flex-col",
 	"@max-lg:w-full",
@@ -159,7 +142,7 @@ function l(...e) {
 }
 function u(e, t) {
 	let n = `.${s(e)}`;
-	return e.startsWith("group-hover:") ? `@media (hover: hover) { :where(.${s("group")}:hover ${n}) { ${t}; } }` : e.startsWith("placeholder:") ? `:where(${n})::placeholder { ${t}; }` : e.startsWith("focus:") ? `:where(${n}:focus) { ${t}; }` : e.startsWith("@max-lg:") ? `@container (width < 32rem) { :where(${n}) { ${t}; } }` : `@media (hover: hover) { :where(${n}:hover) { ${t}; } }`;
+	return e.startsWith("group-hover:") ? `@media (hover: hover) { :where(.${s("group")}:hover ${n}) { ${t}; } }` : e.startsWith("focus:") ? `:where(${n}:focus) { ${t}; }` : e.startsWith("@max-lg:") ? `@container (width < 32rem) { :where(${n}) { ${t}; } }` : `@media (hover: hover) { :where(${n}:hover) { ${t}; } }`;
 }
 function d(e) {
 	let t = a(e), n = Object.entries(t).filter(([, e]) => e !== "").map(([e, t]) => `:where(.${s(e)}) { ${t}; }`), r = o.map((e) => u(e, t[e.slice(e.indexOf(":") + 1)])), i = (e) => `.${s(e)}`;
@@ -1454,11 +1437,12 @@ function Pt({ laid: n, dimmed: r, selected: i, portSelected: a }) {
 			kind: "node",
 			id: s.id
 		})
-	}, /* @__PURE__ */ e.createElement("button", {
-		type: "button",
+	}, /* @__PURE__ */ e.createElement(t.ui.Button, {
+		size: "sm",
+		variant: "ghost",
 		"aria-label": `${n.collapsed ? "Expand" : "Collapse"} ${s.name}`,
 		onClick: d,
-		className: c("shrink-0 rounded px-1 font-code text-text-secondary hover:bg-surface-3 hover:text-text-primary")
+		className: c("shrink-0 font-code")
 	}, n.collapsed ? "[+]" : "[-]"), /* @__PURE__ */ e.createElement("span", { className: c("min-w-0 truncate text-[12px] font-medium text-text-primary") }, s.name), s.name !== s.extensionId && /* @__PURE__ */ e.createElement("span", { className: c("min-w-0 truncate font-code text-[11px] text-text-secondary") }, s.extensionId), s.version && /* @__PURE__ */ e.createElement("span", { className: c("shrink-0 text-[11px] text-text-secondary") }, "v", s.version), s.source && /* @__PURE__ */ e.createElement("span", { className: c("shrink-0 text-[11px] text-text-secondary") }, xt[s.source]), /* @__PURE__ */ e.createElement(Tt, { state: s.status }), s.stages.length > 0 && /* @__PURE__ */ e.createElement("span", { className: c("ml-auto shrink-0 text-[11px] text-text-secondary") }, s.stages.length, " ", s.stages.length === 1 ? "stage" : "stages")), n.ports.map((t) => /* @__PURE__ */ e.createElement("div", {
 		key: t.id,
 		"data-hit": "",
@@ -2272,24 +2256,23 @@ function yr() {
 	}) : /* @__PURE__ */ e.createElement(rr, null);
 }
 function br({ inspector: n, variables: r }) {
-	let i = e.useSyncExternalStore(n.subscribeChanges, n.changeCount), a = e.useMemo(() => n.inspect(), [n, i]), [o, s] = e.useState(null), u = a.find((e) => e.snapshot.name === o) ?? a[0] ?? null;
-	return u ? /* @__PURE__ */ e.createElement("div", { className: c("@container h-full min-h-0") }, /* @__PURE__ */ e.createElement("div", { className: c("flex h-full min-h-0 @max-lg:flex-col") }, /* @__PURE__ */ e.createElement("ul", {
-		"aria-label": "Variables",
-		className: c("w-56 shrink-0 overflow-y-auto border-r border-border-subtle @max-lg:w-full @max-lg:max-h-32 @max-lg:border-r-0 @max-lg:border-b")
-	}, a.map((r) => {
-		let i = r.snapshot.name, a = r.history.filter((e) => e.outcome !== "accepted").length, o = u.snapshot.name === i;
-		return /* @__PURE__ */ e.createElement("li", { key: i }, /* @__PURE__ */ e.createElement("button", {
-			type: "button",
-			onClick: () => s(i),
-			"aria-current": o,
-			className: l(c("flex w-full flex-col px-2 py-1 text-left hover:bg-surface-3"), c(o ? "bg-surface-3 text-text-primary" : "text-text-secondary"))
-		}, /* @__PURE__ */ e.createElement("span", { className: c("flex w-full items-center gap-1") }, /* @__PURE__ */ e.createElement("span", { className: c("min-w-0 flex-1 truncate font-code") }, i), /* @__PURE__ */ e.createElement("span", { className: c("shrink-0 text-text-muted") }, "rev ", r.snapshot.revision.n, " · ", vr(r.size)), a > 0 && /* @__PURE__ */ e.createElement("span", {
-			className: c("shrink-0"),
-			"aria-label": `${a} refused or lost`
-		}, /* @__PURE__ */ e.createElement(t.ui.Badge, { color: t.ui.tokens.labelYellow }, a))), /* @__PURE__ */ e.createElement("span", { className: c("block truncate text-text-muted") }, U(n, r.snapshot.writer))));
-	})), /* @__PURE__ */ e.createElement(xr, {
-		key: u.snapshot.name,
-		v: u,
+	let i = e.useSyncExternalStore(n.subscribeChanges, n.changeCount), a = e.useMemo(() => n.inspect(), [n, i]), [o, s] = e.useState(null), l = a.find((e) => e.snapshot.name === o) ?? a[0] ?? null;
+	return l ? /* @__PURE__ */ e.createElement("div", { className: c("@container h-full min-h-0") }, /* @__PURE__ */ e.createElement("div", { className: c("flex h-full min-h-0 @max-lg:flex-col") }, /* @__PURE__ */ e.createElement("div", { className: c("w-56 shrink-0 overflow-y-auto border-r border-border-subtle @max-lg:w-full @max-lg:max-h-32 @max-lg:border-r-0 @max-lg:border-b") }, /* @__PURE__ */ e.createElement(t.ui.List, { ariaLabel: "Variables" }, a.map((r) => {
+		let i = r.snapshot.name, a = r.history.filter((e) => e.outcome !== "accepted").length;
+		return /* @__PURE__ */ e.createElement(t.ui.ListRow, {
+			key: i,
+			label: /* @__PURE__ */ e.createElement("span", { className: c("font-code") }, i),
+			detail: /* @__PURE__ */ e.createElement(e.Fragment, null, "rev ", r.snapshot.revision.n, " · ", vr(r.size), a > 0 && /* @__PURE__ */ e.createElement("span", {
+				className: c("ml-1"),
+				"aria-label": `${a} refused or lost`
+			}, /* @__PURE__ */ e.createElement(t.ui.Badge, { color: t.ui.tokens.labelYellow }, a))),
+			subtitle: U(n, r.snapshot.writer),
+			selected: l.snapshot.name === i,
+			onClick: () => s(i)
+		});
+	}))), /* @__PURE__ */ e.createElement(xr, {
+		key: l.snapshot.name,
+		v: l,
 		inspector: n,
 		variables: r
 	}))) : /* @__PURE__ */ e.createElement("div", { className: c("p-3 text-text-muted") }, "No shared variables yet. Extensions create them with api.variables.register().");
@@ -2352,7 +2335,7 @@ var Sr = [
 	"Variables",
 	"Pipeline",
 	"Native"
-], Cr = {
+], Cr = (e) => Sr.find((t) => t === e) ?? "Console", wr = {
 	log: c("text-text-primary"),
 	info: c("text-label-blue"),
 	debug: c("text-text-muted"),
@@ -2361,7 +2344,7 @@ var Sr = [
 	exception: c("text-label-red"),
 	input: c("text-accent"),
 	result: c("text-label-green")
-}, wr = {
+}, Tr = {
 	log: "",
 	info: "ⓘ",
 	debug: "",
@@ -2370,65 +2353,69 @@ var Sr = [
 	exception: "✕",
 	input: "›",
 	result: "‹"
-}, Tr = (e) => e.level === "warn" || e.level === "error" || e.level === "exception";
-function Er() {
-	return Nn() ? /* @__PURE__ */ e.createElement(jr, null) : /* @__PURE__ */ e.createElement(Dr, null);
-}
+}, Er = (e) => e.level === "warn" || e.level === "error" || e.level === "exception";
 function Dr() {
-	let { side: n } = t.dock.usePanelPlacement();
-	return e.useEffect(() => Fn(n), [n]), /* @__PURE__ */ e.createElement(Or, null);
+	return Nn() ? /* @__PURE__ */ e.createElement(Mr, null) : /* @__PURE__ */ e.createElement(Or, null);
 }
-function Or({ fill: n = !1 } = {}) {
-	let [r, i] = e.useState("Console"), a = R()((e) => e.entries), o = e.useMemo(() => a.filter(Tr).length, [a]), s = !Nn() && !t.devtools?.native && !t.devtools?.electron;
-	return /* @__PURE__ */ e.createElement("div", { className: l(c("flex flex-col text-[11px]"), c(n ? "h-full" : "h-[420px]")) }, /* @__PURE__ */ e.createElement("div", { className: c("flex shrink-0 flex-wrap items-center gap-0.5 border-b border-border-subtle bg-surface-2 px-1") }, Sr.map((n) => /* @__PURE__ */ e.createElement("button", {
-		key: n,
-		onClick: () => i(n),
-		className: l(c("relative shrink-0 whitespace-nowrap px-2.5 py-1.5 tracking-wide transition-colors"), c(r === n ? "text-text-primary" : "text-text-muted hover:text-text-secondary"))
-	}, n, n === "Issues" && o > 0 && /* @__PURE__ */ e.createElement("span", { className: c("ml-1") }, /* @__PURE__ */ e.createElement(t.ui.Badge, { color: t.ui.tokens.labelRed }, o > 999 ? "999+" : o)), r === n && /* @__PURE__ */ e.createElement("span", { className: c("absolute inset-x-1.5 -bottom-px h-0.5 rounded bg-accent") }))), /* @__PURE__ */ e.createElement("div", { className: c("flex-1") }), s && /* @__PURE__ */ e.createElement(t.ui.Button, {
-		size: "sm",
-		variant: "ghost",
-		className: c("mr-1"),
-		title: "Open in a separate window",
-		onClick: Rn
-	}, "⧉")), /* @__PURE__ */ e.createElement("div", { className: c("min-h-0 flex-1") }, r === "Console" && /* @__PURE__ */ e.createElement(Nr, { entries: a }), r === "Issues" && /* @__PURE__ */ e.createElement(Nr, {
+function Or() {
+	let { side: n } = t.dock.usePanelPlacement();
+	return e.useEffect(() => Fn(n), [n]), /* @__PURE__ */ e.createElement(kr, null);
+}
+function kr({ fill: n = !1 } = {}) {
+	let [r, i] = e.useState("Console"), a = R()((e) => e.entries), o = e.useMemo(() => a.filter(Er).length, [a]), s = !Nn() && !t.devtools?.native && !t.devtools?.electron;
+	return /* @__PURE__ */ e.createElement("div", { className: l(c("flex flex-col text-[11px]"), c(n ? "h-full" : "h-[420px]")) }, /* @__PURE__ */ e.createElement("div", { className: c("shrink-0 bg-surface-2") }, /* @__PURE__ */ e.createElement(t.ui.Tabs, {
+		ariaLabel: "Developer Tools",
+		value: r,
+		onChange: (e) => i(Cr(e)),
+		tabs: Sr.map((n) => ({
+			value: n,
+			label: n === "Issues" && o > 0 ? /* @__PURE__ */ e.createElement(e.Fragment, null, n, /* @__PURE__ */ e.createElement("span", { className: c("ml-1") }, /* @__PURE__ */ e.createElement(t.ui.Badge, { color: t.ui.tokens.labelRed }, o > 999 ? "999+" : o))) : n
+		})),
+		right: s ? /* @__PURE__ */ e.createElement(t.ui.Button, {
+			size: "sm",
+			variant: "ghost",
+			title: "Open in a separate window",
+			onClick: Rn
+		}, "⧉") : void 0
+	})), /* @__PURE__ */ e.createElement("div", { className: c("min-h-0 flex-1") }, r === "Console" && /* @__PURE__ */ e.createElement(Pr, { entries: a }), r === "Issues" && /* @__PURE__ */ e.createElement(Pr, {
 		entries: a,
 		issuesOnly: !0
-	}), r === "System" && /* @__PURE__ */ e.createElement(Fr, null), r === "Storage" && /* @__PURE__ */ e.createElement(Ir, null), r === "Variables" && /* @__PURE__ */ e.createElement(yr, null), r === "Pipeline" && /* @__PURE__ */ e.createElement(hr, null), r === "Native" && /* @__PURE__ */ e.createElement(zr, null)));
+	}), r === "System" && /* @__PURE__ */ e.createElement(Ir, null), r === "Storage" && /* @__PURE__ */ e.createElement(Lr, null), r === "Variables" && /* @__PURE__ */ e.createElement(yr, null), r === "Pipeline" && /* @__PURE__ */ e.createElement(hr, null), r === "Native" && /* @__PURE__ */ e.createElement(Br, null)));
 }
-function kr(e) {
+function Ar(e) {
 	return {
 		WebkitAppRegion: "drag",
 		...e === "darwin" ? { paddingLeft: 78 } : { paddingRight: 138 }
 	};
 }
-var Ar = { WebkitAppRegion: "no-drag" };
-function jr() {
+var jr = { WebkitAppRegion: "no-drag" };
+function Mr() {
 	return t.titleBar.useOverlay("--color-surface-2"), e.useEffect(() => {
 		document.title = "Safelight — Developer Tools";
 	}, []), /* @__PURE__ */ e.createElement("div", { className: c("flex h-screen flex-col bg-surface-1 text-text-primary") }, /* @__PURE__ */ e.createElement("div", {
 		className: c("flex h-[38px] shrink-0 items-center justify-between border-b border-border bg-surface-2 px-3"),
-		style: kr(t.devtools?.native?.platform)
+		style: Ar(t.devtools?.native?.platform)
 	}, /* @__PURE__ */ e.createElement("span", { className: c("text-[11px] uppercase tracking-widest text-text-secondary") }, "Developer Tools"), /* @__PURE__ */ e.createElement(t.ui.Button, {
 		size: "sm",
 		variant: "ghost",
-		style: Ar,
+		style: jr,
 		title: "Close and re-dock in the main window",
 		onClick: zn
-	}, "⧉ Re-dock")), /* @__PURE__ */ e.createElement("div", { className: c("min-h-0 flex-1") }, /* @__PURE__ */ e.createElement(Or, { fill: !0 })));
+	}, "⧉ Re-dock")), /* @__PURE__ */ e.createElement("div", { className: c("min-h-0 flex-1") }, /* @__PURE__ */ e.createElement(kr, { fill: !0 })));
 }
-var Mr = [
+var Nr = [
 	"log",
 	"info",
 	"warn",
 	"error",
 	"debug"
 ];
-function Nr({ entries: n, issuesOnly: r = !1 }) {
-	let [i, a] = e.useState(""), [o, s] = e.useState(new Set(Mr)), [u, d] = e.useState(!0), [f, p] = e.useState(null), m = e.useRef(null), h = e.useMemo(() => {
+function Pr({ entries: n, issuesOnly: r = !1 }) {
+	let [i, a] = e.useState(""), [o, s] = e.useState(new Set(Nr)), [u, d] = e.useState(!0), [f, p] = e.useState(null), m = e.useRef(null), h = e.useMemo(() => {
 		let e = i.trim().toLowerCase();
 		return n.filter((t) => {
 			if (r) {
-				if (!Tr(t)) return !1;
+				if (!Er(t)) return !1;
 			} else if (!o.has(t.level) && t.level !== "exception" && t.level !== "input" && t.level !== "result") return !1;
 			return !(e && !t.parts.join(" ").toLowerCase().includes(e));
 		});
@@ -2454,7 +2441,7 @@ function Nr({ entries: n, issuesOnly: r = !1 }) {
 		onChange: a,
 		placeholder: "Filter…",
 		className: c("min-w-0 grow basis-40")
-	}), !r && Mr.map((n) => /* @__PURE__ */ e.createElement(t.ui.Button, {
+	}), !r && Nr.map((n) => /* @__PURE__ */ e.createElement(t.ui.Button, {
 		key: n,
 		size: "sm",
 		variant: "ghost",
@@ -2483,14 +2470,14 @@ function Nr({ entries: n, issuesOnly: r = !1 }) {
 			key: t.id,
 			onClick: () => n && p(r ? null : t.id),
 			className: l(c("flex gap-1.5 border-b border-border-subtle/50 px-2 py-1"), t.level === "error" || t.level === "exception" ? c("bg-label-red/5") : t.level === "warn" ? c("bg-label-yellow/5") : null, n && c("cursor-pointer"))
-		}, /* @__PURE__ */ e.createElement("span", { className: l(c("w-3 shrink-0 text-center"), Cr[t.level]) }, wr[t.level]), /* @__PURE__ */ e.createElement("span", { className: c("shrink-0 text-text-muted") }, Br(t.time)), /* @__PURE__ */ e.createElement("div", { className: c("min-w-0 flex-1") }, /* @__PURE__ */ e.createElement("span", { className: l(c("whitespace-pre-wrap break-words"), Cr[t.level]) }, t.parts.join(" ")), n && r && /* @__PURE__ */ e.createElement("pre", { className: c("mt-1 whitespace-pre-wrap break-words text-[11px] text-text-muted") }, t.stack)));
-	})), !r && /* @__PURE__ */ e.createElement(Pr, null));
+		}, /* @__PURE__ */ e.createElement("span", { className: l(c("w-3 shrink-0 text-center"), wr[t.level]) }, Tr[t.level]), /* @__PURE__ */ e.createElement("span", { className: c("shrink-0 text-text-muted") }, Vr(t.time)), /* @__PURE__ */ e.createElement("div", { className: c("min-w-0 flex-1") }, /* @__PURE__ */ e.createElement("span", { className: l(c("whitespace-pre-wrap break-words"), wr[t.level]) }, t.parts.join(" ")), n && r && /* @__PURE__ */ e.createElement("pre", { className: c("mt-1 whitespace-pre-wrap break-words text-[11px] text-text-muted") }, t.stack)));
+	})), !r && /* @__PURE__ */ e.createElement(Fr, null));
 }
-function Pr() {
-	let [t, n] = e.useState(""), [r, i] = e.useState([]), [a, o] = e.useState(-1), s = () => {
-		let e = t.trim();
+function Fr() {
+	let [n, r] = e.useState(""), [i, a] = e.useState([]), [o, s] = e.useState(-1), l = () => {
+		let e = n.trim();
 		if (e) {
-			B("input", [e]), i((t) => [...t, e]), o(-1), n("");
+			B("input", [e]), a((t) => [...t, e]), s(-1), r("");
 			try {
 				B("result", [Hn((0, eval)(e))]);
 			} catch (e) {
@@ -2498,29 +2485,30 @@ function Pr() {
 			}
 		}
 	};
-	return /* @__PURE__ */ e.createElement("div", { className: c("flex shrink-0 items-center gap-1.5 border-t border-border-subtle bg-surface-2 px-2 py-1") }, /* @__PURE__ */ e.createElement("span", { className: c("text-accent") }, "›"), /* @__PURE__ */ e.createElement("input", {
-		value: t,
-		onChange: (e) => n(e.target.value),
+	return /* @__PURE__ */ e.createElement("div", { className: c("flex shrink-0 items-center gap-1.5 border-t border-border-subtle bg-surface-2 px-2 py-1") }, /* @__PURE__ */ e.createElement("span", { className: c("text-accent") }, "›"), /* @__PURE__ */ e.createElement(t.ui.TextInput, {
+		value: n,
+		onChange: r,
 		onKeyDown: (e) => {
-			if (e.key === "Enter") e.preventDefault(), s();
-			else if (e.key === "ArrowUp" && r.length) {
+			if (e.key === "Enter") e.preventDefault(), l();
+			else if (e.key === "ArrowUp" && i.length) {
 				e.preventDefault();
-				let t = a < 0 ? r.length - 1 : Math.max(0, a - 1);
-				o(t), n(r[t]);
-			} else if (e.key === "ArrowDown" && a >= 0) {
+				let t = o < 0 ? i.length - 1 : Math.max(0, o - 1);
+				s(t), r(i[t]);
+			} else if (e.key === "ArrowDown" && o >= 0) {
 				e.preventDefault();
-				let t = a + 1;
-				t >= r.length ? (o(-1), n("")) : (o(t), n(r[t]));
+				let t = o + 1;
+				t >= i.length ? (s(-1), r("")) : (s(t), r(i[t]));
 			}
 		},
 		placeholder: "Evaluate JavaScript…",
+		"aria-label": "Evaluate JavaScript",
 		spellCheck: !1,
 		autoComplete: "off",
-		className: c("min-w-0 flex-1 bg-transparent font-code text-text-primary outline-none placeholder:text-text-muted")
+		className: c("min-w-0 flex-1 font-code")
 	}));
 }
 var G = c("border-b border-border-subtle px-2 py-1.5");
-function Fr() {
+function Ir() {
 	let [n, r] = e.useState([]), [i, a] = e.useState(null), o = e.useCallback(async () => {
 		let e = t.devtools, n = e?.native, i = [], o = e ? await e.appVersion() : "";
 		i.push({
@@ -2570,7 +2558,7 @@ function Fr() {
 		let l = performance.memory;
 		if (l && i.push({
 			label: "JS heap",
-			value: `${Vr(l.usedJSHeapSize)} / ${Vr(l.jsHeapSizeLimit)} limit`
+			value: `${Hr(l.usedJSHeapSize)} / ${Hr(l.jsHeapSizeLimit)} limit`
 		}), i.push({
 			label: "localStorage keys",
 			value: String(localStorage.length)
@@ -2597,7 +2585,7 @@ function Fr() {
 		className: c("border-b border-border-subtle/50")
 	}, /* @__PURE__ */ e.createElement("td", { className: c("wrap-anywhere px-2 py-1 text-text-secondary") }, t), /* @__PURE__ */ e.createElement("td", { className: l(c("whitespace-nowrap px-2 py-1 font-code"), /software|disabled|unavailable/i.test(n) ? c("text-label-yellow") : c("text-label-green")) }, n))))))));
 }
-function Ir() {
+function Lr() {
 	let [n, r] = e.useState([]), [i, a] = e.useState(null), [o, s] = e.useState(""), [u, d] = e.useState(null), f = e.useCallback(() => {
 		let e = [];
 		for (let t = 0; t < localStorage.length; t++) {
@@ -2668,8 +2656,8 @@ function K({ onClick: n, title: r, children: i }) {
 		onClick: n
 	}, i);
 }
-var Lr = c("px-2 py-1 text-right font-normal"), Rr = c("px-2 py-1 text-right text-text-secondary");
-function zr() {
+var Rr = c("px-2 py-1 text-right font-normal"), zr = c("px-2 py-1 text-right text-text-secondary");
+function Br() {
 	let n = t.devtools?.electron, r = t.devtools?.native, [i, a] = e.useState(null), [o, s] = e.useState(null), l = e.useCallback(async () => {
 		if (r?.metrics) try {
 			a(await r.metrics());
@@ -2707,83 +2695,87 @@ function zr() {
 			title: "Refresh metrics",
 			onClick: () => void l()
 		}, "↻")
-	}, i ? /* @__PURE__ */ e.createElement("table", { className: c("w-full font-code") }, /* @__PURE__ */ e.createElement("thead", null, /* @__PURE__ */ e.createElement("tr", { className: c("text-text-muted") }, /* @__PURE__ */ e.createElement("th", { className: c("px-2 py-1 text-left font-normal") }, "Process"), /* @__PURE__ */ e.createElement("th", { className: Lr }, "PID"), /* @__PURE__ */ e.createElement("th", { className: Lr }, "CPU %"), /* @__PURE__ */ e.createElement("th", { className: Lr }, "Memory"))), /* @__PURE__ */ e.createElement("tbody", null, i.map((t) => /* @__PURE__ */ e.createElement("tr", {
+	}, i ? /* @__PURE__ */ e.createElement("table", { className: c("w-full font-code") }, /* @__PURE__ */ e.createElement("thead", null, /* @__PURE__ */ e.createElement("tr", { className: c("text-text-muted") }, /* @__PURE__ */ e.createElement("th", { className: c("px-2 py-1 text-left font-normal") }, "Process"), /* @__PURE__ */ e.createElement("th", { className: Rr }, "PID"), /* @__PURE__ */ e.createElement("th", { className: Rr }, "CPU %"), /* @__PURE__ */ e.createElement("th", { className: Rr }, "Memory"))), /* @__PURE__ */ e.createElement("tbody", null, i.map((t) => /* @__PURE__ */ e.createElement("tr", {
 		key: t.pid,
 		className: c("border-t border-border-subtle/50")
-	}, /* @__PURE__ */ e.createElement("td", { className: c("px-2 py-1 text-text-primary") }, t.type), /* @__PURE__ */ e.createElement("td", { className: Rr }, t.pid), /* @__PURE__ */ e.createElement("td", { className: Rr }, t.cpuPercent.toFixed(1)), /* @__PURE__ */ e.createElement("td", { className: Rr }, t.memoryMB.toFixed(0), " MB"))))) : /* @__PURE__ */ e.createElement("div", { className: c("text-text-muted") }, "Metrics unavailable (older desktop build)."))), o && /* @__PURE__ */ e.createElement("div", { className: c("px-2 py-2 text-label-yellow") }, o));
+	}, /* @__PURE__ */ e.createElement("td", { className: c("px-2 py-1 text-text-primary") }, t.type), /* @__PURE__ */ e.createElement("td", { className: zr }, t.pid), /* @__PURE__ */ e.createElement("td", { className: zr }, t.cpuPercent.toFixed(1)), /* @__PURE__ */ e.createElement("td", { className: zr }, t.memoryMB.toFixed(0), " MB"))))) : /* @__PURE__ */ e.createElement("div", { className: c("text-text-muted") }, "Metrics unavailable (older desktop build)."))), o && /* @__PURE__ */ e.createElement("div", { className: c("px-2 py-2 text-label-yellow") }, o));
 }
-function Br(e) {
+function Vr(e) {
 	let t = new Date(e), n = (e, t = 2) => String(e).padStart(t, "0");
 	return `${n(t.getHours())}:${n(t.getMinutes())}:${n(t.getSeconds())}.${n(t.getMilliseconds(), 3)}`;
 }
-var Vr = (e) => `${(e / 1048576).toFixed(1)} MB`;
+var Hr = (e) => `${(e / 1048576).toFixed(1)} MB`;
 //#endregion
 //#region src/dev/panels/TabPanels.tsx
-function Hr({ children: t }) {
+function Ur({ children: t }) {
 	return /* @__PURE__ */ e.createElement("div", { className: c("h-full text-[11px] text-text-primary") }, t);
 }
-function Ur() {
-	return /* @__PURE__ */ e.createElement(Hr, null, /* @__PURE__ */ e.createElement(yr, null));
-}
 function Wr() {
-	return /* @__PURE__ */ e.createElement(Hr, null, /* @__PURE__ */ e.createElement(hr, null));
+	return /* @__PURE__ */ e.createElement(Ur, null, /* @__PURE__ */ e.createElement(yr, null));
 }
 function Gr() {
+	return /* @__PURE__ */ e.createElement(Ur, null, /* @__PURE__ */ e.createElement(hr, null));
+}
+function Kr() {
 	let t = R()((e) => e.entries);
-	return /* @__PURE__ */ e.createElement(Hr, null, /* @__PURE__ */ e.createElement(Nr, { entries: t }));
+	return /* @__PURE__ */ e.createElement(Ur, null, /* @__PURE__ */ e.createElement(Pr, { entries: t }));
 }
 //#endregion
 //#region src/dev/panels/ExtensionsPanel.tsx
-var Kr = {
+var qr = {
 	running: c("text-accent"),
 	neutral: c("text-text-secondary"),
 	dim: c("text-text-secondary"),
 	problem: c("text-label-yellow"),
 	failure: c("text-label-red")
-}, qr = c("flex w-full min-w-0 items-baseline gap-1.5 text-left hover:bg-surface-3");
+};
 function Jr() {
-	let n = Cn(), r = Tn(n), i = A()((e) => e.selection), a = i?.kind === "node" ? i.id : null, o = e.useMemo(() => new Map(r.bands.map((e) => [e.id, e])), [r]), s = t.devtools?.extensions?.reloadDev, u = (e, t) => {
+	let n = Cn(), r = Tn(n), i = A()((e) => e.selection), a = i?.kind === "node" ? i.id : null, o = e.useMemo(() => new Map(r.bands.map((e) => [e.id, e])), [r]), s = t.devtools?.extensions?.reloadDev, l = (e, t) => {
 		let n = A().getState(), r = o.get(e.id);
 		r || (n.setSearch(""), n.setShowAll(!0)), t !== e.id && (r?.collapsed ?? Ne(e, n.collapsed)) && n.setCollapsed([e.id], !1), n.select({
 			kind: "node",
 			id: t
 		}), n.focusOn(t);
 	};
-	return /* @__PURE__ */ e.createElement("div", { className: c("h-full overflow-y-auto py-1 text-[11px]") }, /* @__PURE__ */ e.createElement("ul", { "aria-label": "Extensions" }, n.bands.map((n) => /* @__PURE__ */ e.createElement("li", { key: n.id }, /* @__PURE__ */ e.createElement("div", { className: c("flex items-center gap-1 pr-1") }, /* @__PURE__ */ e.createElement("button", {
-		type: "button",
-		"aria-current": a === n.id,
-		onClick: () => u(n, n.id),
-		className: l(qr, c("px-2 py-1"), a === n.id && c("bg-surface-3"))
-	}, /* @__PURE__ */ e.createElement("span", {
-		className: c("shrink-0 rounded-full"),
-		style: {
-			width: 8,
-			height: 8,
-			background: O(n.extensionId, t.ui.tokens)
-		}
-	}), /* @__PURE__ */ e.createElement("span", { className: c("min-w-0 truncate text-text-primary") }, n.name), /* @__PURE__ */ e.createElement("span", { className: l(c("ml-auto shrink-0 text-[11px]"), Kr[n.status.tone]) }, n.status.label)), n.source === "dev" && s && /* @__PURE__ */ e.createElement(t.ui.Button, {
-		size: "sm",
-		variant: "ghost",
-		className: c("shrink-0"),
-		"aria-label": `Reload ${n.name}`,
-		title: "Reload from the dev folder",
-		onClick: () => void s(n.extensionId)
-	}, "↻")), n.status.message && /* @__PURE__ */ e.createElement("div", { className: c("break-words pl-3 pr-2 text-[11px] text-label-red") }, n.status.message), n.stages.length > 0 && /* @__PURE__ */ e.createElement("ul", null, n.stages.map((t) => /* @__PURE__ */ e.createElement(Yr, {
+	return /* @__PURE__ */ e.createElement("div", { className: c("h-full overflow-y-auto py-1 text-[11px]") }, /* @__PURE__ */ e.createElement(t.ui.List, { ariaLabel: "Extensions" }, n.bands.flatMap((n) => [/* @__PURE__ */ e.createElement(t.ui.ListRow, {
+		key: n.id,
+		leading: /* @__PURE__ */ e.createElement("span", {
+			className: c("shrink-0 rounded-full"),
+			style: {
+				width: 8,
+				height: 8,
+				background: O(n.extensionId, t.ui.tokens)
+			}
+		}),
+		label: /* @__PURE__ */ e.createElement("span", { className: c("text-text-primary") }, n.name),
+		detail: /* @__PURE__ */ e.createElement("span", { className: qr[n.status.tone] }, n.status.label),
+		subtitle: n.status.message ? /* @__PURE__ */ e.createElement("span", { className: c("text-label-red") }, n.status.message) : void 0,
+		selected: a === n.id,
+		onClick: () => l(n, n.id),
+		actions: n.source === "dev" && s ? [{
+			label: `Reload ${n.name}`,
+			icon: "↻",
+			title: "Reload from the dev folder",
+			onClick: () => void s(n.extensionId)
+		}] : void 0
+	}), ...n.stages.map((t) => /* @__PURE__ */ e.createElement(Yr, {
 		key: t.id,
 		stage: t,
 		selected: a === t.id,
-		onClick: () => u(n, t.id)
-	})))))));
+		onClick: () => l(n, t.id)
+	}))])));
 }
-function Yr({ stage: t, selected: n, onClick: r }) {
-	let { tone: i, label: a, reason: o } = t.state, s = i === "failure" || i === "problem";
-	return /* @__PURE__ */ e.createElement("li", null, /* @__PURE__ */ e.createElement("button", {
-		type: "button",
-		"aria-current": n,
-		title: `${t.stageId}: ${o}`,
-		onClick: r,
-		className: l(qr, c("py-0.5 pl-3 pr-2"), n && c("bg-surface-3"))
-	}, /* @__PURE__ */ e.createElement("span", { className: c("min-w-0 truncate pl-3 text-text-secondary") }, t.name), /* @__PURE__ */ e.createElement("span", { className: l(c("ml-auto shrink-0 text-[11px]"), Kr[i]) }, a)), s && /* @__PURE__ */ e.createElement("div", { className: l(c("break-words pl-6 pr-2 text-[11px]"), Kr[i]) }, o));
+function Yr({ stage: n, selected: r, onClick: i }) {
+	let { tone: a, label: o, reason: s } = n.state, c = a === "failure" || a === "problem";
+	return /* @__PURE__ */ e.createElement(t.ui.ListRow, {
+		indent: 1,
+		title: `${n.stageId}: ${s}`,
+		label: n.name,
+		detail: /* @__PURE__ */ e.createElement("span", { className: qr[a] }, o),
+		subtitle: c ? /* @__PURE__ */ e.createElement("span", { className: qr[a] }, s) : void 0,
+		selected: r,
+		onClick: i
+	});
 }
 //#endregion
 //#region src/dev/panels/InspectorPanel.tsx
@@ -2913,7 +2905,7 @@ function oi(e, t) {
 }
 function si({ node: t, source: n }) {
 	let r = t.stage, i = Dn(t.stageId, n), a = t.state.status === "running" && r.dormantWhen ? i ? se(r, i) : null : void 0, o = (r.passes ?? []).map((e) => e.iterations === void 0 ? "1" : typeof e.iterations == "number" ? String(e.iterations) : `${e.iterations.key} (up to ${e.iterations.max})`);
-	return /* @__PURE__ */ e.createElement(e.Fragment, null, /* @__PURE__ */ e.createElement(Y, { title: "Stage" }, /* @__PURE__ */ e.createElement("div", { className: c("font-medium text-text-primary") }, t.name), /* @__PURE__ */ e.createElement("div", { className: J }, t.stageId), /* @__PURE__ */ e.createElement("div", { className: c("mt-1") }, /* @__PURE__ */ e.createElement("span", { className: Kr[t.state.tone] }, t.state.label), /* @__PURE__ */ e.createElement("span", { className: c("ml-1.5 text-text-secondary") }, t.state.reason)), t.state.failure && /* @__PURE__ */ e.createElement("pre", { className: c("mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded bg-surface-2 p-1.5 font-code text-[11px] text-label-red") }, t.state.failure.log)), /* @__PURE__ */ e.createElement(Y, { title: "Declaration" }, /* @__PURE__ */ e.createElement(X, { rows: [
+	return /* @__PURE__ */ e.createElement(e.Fragment, null, /* @__PURE__ */ e.createElement(Y, { title: "Stage" }, /* @__PURE__ */ e.createElement("div", { className: c("font-medium text-text-primary") }, t.name), /* @__PURE__ */ e.createElement("div", { className: J }, t.stageId), /* @__PURE__ */ e.createElement("div", { className: c("mt-1") }, /* @__PURE__ */ e.createElement("span", { className: qr[t.state.tone] }, t.state.label), /* @__PURE__ */ e.createElement("span", { className: c("ml-1.5 text-text-secondary") }, t.state.reason)), t.state.failure && /* @__PURE__ */ e.createElement("pre", { className: c("mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded bg-surface-2 p-1.5 font-code text-[11px] text-label-red") }, t.state.failure.log)), /* @__PURE__ */ e.createElement(Y, { title: "Declaration" }, /* @__PURE__ */ e.createElement(X, { rows: [
 		["Extension", t.extensionId],
 		["Phase", r.phase],
 		["Priority", String(r.priority ?? 100)],
@@ -3048,17 +3040,17 @@ function wi(e) {
 	}), e.registerPanel({
 		id: $.variables,
 		title: "Variables",
-		component: Ur,
+		component: Wr,
 		fill: !0
 	}), e.registerPanel({
 		id: $.pipeline,
 		title: "Pipeline",
-		component: Wr,
+		component: Gr,
 		fill: !0
 	}), e.registerPanel({
 		id: $.console,
 		title: "Console",
-		component: Gr,
+		component: Kr,
 		allowBottomDock: !0
 	}), e.registerKeybinding({
 		id: Si,
@@ -3075,7 +3067,7 @@ function Ti(e) {
 	}), er(), Bn(), e.devtools?.devFolder.init(), e.registerPanel({
 		id: F,
 		title: "Developer Tools",
-		component: Er
+		component: Dr
 	}), e.registerSettings({
 		title: "Developer Tools",
 		fields: [],

@@ -9,7 +9,7 @@
 // reloaded from here.
 
 import { React, api } from "../../rt";
-import { cx, tw } from "../../styles";
+import { tw } from "../../styles";
 import { isCollapsed, type Band, type StageNode } from "../model";
 import { extensionColour } from "../palette";
 import type { Tone } from "../status";
@@ -24,7 +24,6 @@ export const TONE_TEXT: Readonly<Record<Tone, string>> = {
   failure: tw("text-label-red"),
 };
 
-const ROW = tw("flex w-full min-w-0 items-baseline gap-1.5 text-left hover:bg-surface-3");
 
 export function ExtensionsPanel() {
   const model = useModel();
@@ -48,51 +47,32 @@ export function ExtensionsPanel() {
 
   return (
     <div className={tw("h-full overflow-y-auto py-1 text-[11px]")}>
-      <ul aria-label="Extensions">
-        {model.bands.map((band) => (
-          <li key={band.id}>
-            <div className={tw("flex items-center gap-1 pr-1")}>
-              <button
-                type="button"
-                aria-current={selected === band.id}
-                onClick={() => go(band, band.id)}
-                className={cx(ROW, tw("px-2 py-1"), selected === band.id && tw("bg-surface-3"))}
-              >
-                <span
-                  className={tw("shrink-0 rounded-full")}
-                  style={{ width: 8, height: 8, background: extensionColour(band.extensionId, api.ui.tokens) }}
-                />
-                <span className={tw("min-w-0 truncate text-text-primary")}>{band.name}</span>
-                <span className={cx(tw("ml-auto shrink-0 text-[11px]"), TONE_TEXT[band.status.tone])}>
-                  {band.status.label}
-                </span>
-              </button>
-              {band.source === "dev" && reload && (
-                <api.ui.Button
-                  size="sm"
-                  variant="ghost"
-                  className={tw("shrink-0")}
-                  aria-label={`Reload ${band.name}`}
-                  title="Reload from the dev folder"
-                  onClick={() => void reload(band.extensionId)}
-                >
-                  ↻
-                </api.ui.Button>
-              )}
-            </div>
-            {band.status.message && (
-              <div className={tw("break-words pl-3 pr-2 text-[11px] text-label-red")}>{band.status.message}</div>
-            )}
-            {band.stages.length > 0 && (
-              <ul>
-                {band.stages.map((stage) => (
-                  <StageRow key={stage.id} stage={stage} selected={selected === stage.id} onClick={() => go(band, stage.id)} />
-                ))}
-              </ul>
-            )}
-          </li>
-        ))}
-      </ul>
+      <api.ui.List ariaLabel="Extensions">
+        {model.bands.flatMap((band) => [
+          <api.ui.ListRow
+            key={band.id}
+            leading={
+              <span
+                className={tw("shrink-0 rounded-full")}
+                style={{ width: 8, height: 8, background: extensionColour(band.extensionId, api.ui.tokens) }}
+              />
+            }
+            label={<span className={tw("text-text-primary")}>{band.name}</span>}
+            detail={<span className={TONE_TEXT[band.status.tone]}>{band.status.label}</span>}
+            subtitle={band.status.message ? <span className={tw("text-label-red")}>{band.status.message}</span> : undefined}
+            selected={selected === band.id}
+            onClick={() => go(band, band.id)}
+            actions={
+              band.source === "dev" && reload
+                ? [{ label: `Reload ${band.name}`, icon: "↻", title: "Reload from the dev folder", onClick: () => void reload(band.extensionId) }]
+                : undefined
+            }
+          />,
+          ...band.stages.map((stage) => (
+            <StageRow key={stage.id} stage={stage} selected={selected === stage.id} onClick={() => go(band, stage.id)} />
+          )),
+        ])}
+      </api.ui.List>
     </div>
   );
 }
@@ -101,18 +81,14 @@ function StageRow({ stage, selected, onClick }: { stage: StageNode; selected: bo
   const { tone, label, reason } = stage.state;
   const flagged = tone === "failure" || tone === "problem";
   return (
-    <li>
-      <button
-        type="button"
-        aria-current={selected}
-        title={`${stage.stageId}: ${reason}`}
-        onClick={onClick}
-        className={cx(ROW, tw("py-0.5 pl-3 pr-2"), selected && tw("bg-surface-3"))}
-      >
-        <span className={tw("min-w-0 truncate pl-3 text-text-secondary")}>{stage.name}</span>
-        <span className={cx(tw("ml-auto shrink-0 text-[11px]"), TONE_TEXT[tone])}>{label}</span>
-      </button>
-      {flagged && <div className={cx(tw("break-words pl-6 pr-2 text-[11px]"), TONE_TEXT[tone])}>{reason}</div>}
-    </li>
+    <api.ui.ListRow
+      indent={1}
+      title={`${stage.stageId}: ${reason}`}
+      label={stage.name}
+      detail={<span className={TONE_TEXT[tone]}>{label}</span>}
+      subtitle={flagged ? <span className={TONE_TEXT[tone]}>{reason}</span> : undefined}
+      selected={selected}
+      onClick={onClick}
+    />
   );
 }

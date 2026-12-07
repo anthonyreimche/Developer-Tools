@@ -8,7 +8,7 @@
 // utilities this extension uses are written out here under a prefix, with the
 // values core's built CSS gives them, and registered as one stylesheet.
 //
-// `tw("flex px-2 hover:bg-surface-3")` takes Tailwind's names and returns the
+// `tw("flex px-2 hover:bg-surface-2")` takes Tailwind's names and returns the
 // prefixed classes; the type rejects a name this sheet doesn't define. Every
 // rule sits in `:where()`, at zero specificity, so a stylesheet that restyles
 // buttons or inputs (Custom Input Styling, a user's own CSS) wins over it as it
@@ -27,8 +27,6 @@ function utilities(t: UITokens) {
   return {
     absolute: "position: absolute",
     relative: "position: relative",
-    "inset-x-1.5": `inset-inline: ${sp(1.5)}`,
-    "-bottom-px": "bottom: -1px",
 
     "@container": "container-type: inline-size",
     block: "display: block",
@@ -46,7 +44,6 @@ function utilities(t: UITokens) {
     "justify-between": "justify-content: space-between",
     "justify-center": "justify-content: center",
     "justify-end": "justify-content: flex-end",
-    "gap-0.5": `gap: ${sp(0.5)}`,
     "gap-1": `gap: ${sp(1)}`,
     "gap-1.5": `gap: ${sp(1.5)}`,
     "gap-2": `gap: ${sp(2)}`,
@@ -62,7 +59,6 @@ function utilities(t: UITokens) {
     "w-1/2": "width: 50%",
     "w-full": "width: 100%",
     "min-w-0": "min-width: 0",
-    "h-0.5": `height: ${sp(0.5)}`,
     "h-40": `height: ${sp(40)}`,
     "h-[38px]": "height: 38px",
     "h-[420px]": "height: 420px",
@@ -79,7 +75,6 @@ function utilities(t: UITokens) {
     "ml-1.5": `margin-left: ${sp(1.5)}`,
     "ml-2": `margin-left: ${sp(2)}`,
     "ml-auto": "margin-left: auto",
-    "mr-1": `margin-right: ${sp(1)}`,
     "mr-auto": "margin-right: auto",
     "mt-0.5": `margin-top: ${sp(0.5)}`,
     "mt-1": `margin-top: ${sp(1)}`,
@@ -90,17 +85,13 @@ function utilities(t: UITokens) {
     "px-1": `padding-inline: ${sp(1)}`,
     "px-1.5": `padding-inline: ${sp(1.5)}`,
     "px-2": `padding-inline: ${sp(2)}`,
-    "px-2.5": `padding-inline: ${sp(2.5)}`,
     "px-3": `padding-inline: ${sp(3)}`,
     "px-6": `padding-inline: ${sp(6)}`,
-    "py-0.5": `padding-block: ${sp(0.5)}`,
     "py-1": `padding-block: ${sp(1)}`,
     "py-1.5": `padding-block: ${sp(1.5)}`,
     "py-2": `padding-block: ${sp(2)}`,
     "py-4": `padding-block: ${sp(4)}`,
     "pl-3": `padding-left: ${sp(3)}`,
-    "pl-6": `padding-left: ${sp(6)}`,
-    "pr-1": `padding-right: ${sp(1)}`,
     "pr-2": `padding-right: ${sp(2)}`,
 
     "overflow-auto": "overflow: auto",
@@ -130,11 +121,9 @@ function utilities(t: UITokens) {
     "border-border-subtle": `border-color: ${t.borderSubtle}`,
     "border-border-subtle/50": `border-color: ${mix(t.borderSubtle, 50)}`,
 
-    "bg-transparent": "background-color: transparent",
     "bg-surface-1": `background-color: ${t.surface1}`,
     "bg-surface-2": `background-color: ${t.surface2}`,
     "bg-surface-3": `background-color: ${t.surface3}`,
-    "bg-accent": `background-color: ${t.accent}`,
     "bg-label-red/5": `background-color: ${mix(t.labelRed, 5)}`,
     "bg-label-yellow/5": `background-color: ${mix(t.labelYellow, 5)}`,
 
@@ -143,7 +132,6 @@ function utilities(t: UITokens) {
     "font-medium": "font-weight: 500",
     "text-[11px]": `font-size: ${t.textSm}`,
     "text-[12px]": "font-size: 12px",
-    "tracking-wide": "letter-spacing: 0.025em",
     "tracking-widest": `letter-spacing: ${t.headingTracking}`,
     uppercase: `text-transform: ${t.headingCase}`,
 
@@ -158,8 +146,6 @@ function utilities(t: UITokens) {
 
     "opacity-0": "opacity: 0",
     "opacity-100": "opacity: 1",
-    "transition-colors":
-      "transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); transition-duration: 150ms",
 
     group: "",
     "space-y-px": "",
@@ -167,16 +153,12 @@ function utilities(t: UITokens) {
 }
 
 type Base = keyof ReturnType<typeof utilities>;
-type Variant = "group-hover" | "placeholder" | "hover" | "focus" | "@max-lg";
+type Variant = "group-hover" | "hover" | "focus" | "@max-lg";
 
 /** The variants in use, in Tailwind's order: a later rule wins a tie. */
 const VARIANTS = [
   "group-hover:opacity-100",
-  "placeholder:text-text-muted",
   "hover:bg-surface-2",
-  "hover:bg-surface-3",
-  "hover:text-text-primary",
-  "hover:text-text-secondary",
   "focus:bg-surface-3",
   "@max-lg:flex-col",
   "@max-lg:w-full",
@@ -217,7 +199,6 @@ function variantRule(name: (typeof VARIANTS)[number], decls: string): string {
   if (name.startsWith("group-hover:")) {
     return `@media (hover: hover) { :where(.${classOf("group")}:hover ${c}) { ${decls}; } }`;
   }
-  if (name.startsWith("placeholder:")) return `:where(${c})::placeholder { ${decls}; }`;
   if (name.startsWith("focus:")) return `:where(${c}:focus) { ${decls}; }`;
   // Tailwind's @lg container is 32rem; @max-lg applies below it.
   if (name.startsWith("@max-lg:")) return `@container (width < 32rem) { :where(${c}) { ${decls}; } }`;

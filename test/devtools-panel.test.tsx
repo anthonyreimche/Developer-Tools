@@ -30,10 +30,28 @@ function mount(options: RigOptions = {}, ui: () => React.ReactElement = () => <D
   return rig;
 }
 
-const tab = (name: string) => fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${name}`) }));
+const tab = (name: string) => fireEvent.click(screen.getByRole("tab", { name: new RegExp(`^${name}`) }));
 const delivery = () => new Promise((r) => setTimeout(r, 20));
 
 describe("Console and Issues", () => {
+  it("switches its views with the kit's tabs, Console first", () => {
+    mount();
+    const strip = screen.getByRole("tablist", { name: "Developer Tools" });
+    expect(strip.closest('[data-kit="Tabs"]')).not.toBeNull();
+    expect(within(strip).getAllByRole("tab").map((t) => t.textContent)).toEqual([
+      "Console",
+      "Issues",
+      "System",
+      "Storage",
+      "Variables",
+      "Pipeline",
+      "Native",
+    ]);
+    expect(screen.getByRole("tab", { name: "Console" }).getAttribute("aria-selected")).toBe("true");
+    tab("Storage");
+    expect(screen.getByRole("tab", { name: "Storage" }).getAttribute("aria-selected")).toBe("true");
+  });
+
   it("lists captured entries, newest last, with an empty state before any", () => {
     mount();
     expect(screen.getByText("No console output yet.")).toBeTruthy();
@@ -67,7 +85,7 @@ describe("Console and Issues", () => {
       pushEntry("error", ["broken"]);
       pushEntry("exception", ["thrown"], "at x.js:1:1");
     });
-    const issues = screen.getByRole("button", { name: /^Issues/ });
+    const issues = screen.getByRole("tab", { name: /^Issues/ });
     expect(within(issues).getByText("3")).toBeTruthy();
     tab("Issues");
     expect(screen.queryByText("fine")).toBeNull();
@@ -80,7 +98,7 @@ describe("Console and Issues", () => {
     act(() => {
       for (let i = 0; i < 1000; i++) pushEntry("warn", [`w${i}`]);
     });
-    expect(within(screen.getByRole("button", { name: /^Issues/ })).getByText("999+")).toBeTruthy();
+    expect(within(screen.getByRole("tab", { name: /^Issues/ })).getByText("999+")).toBeTruthy();
   });
 
   it("shows an entry's stack on click", () => {
@@ -105,7 +123,7 @@ describe("Console and Issues", () => {
     fireEvent.click(autoscroll);
     expect(screen.getByTitle("Autoscroll to newest").getAttribute("aria-pressed")).toBe("false");
     expect(screen.getByTitle("Clear log").dataset.kit).toBe("Button");
-    const badge = within(screen.getByRole("button", { name: /^Issues/ })).getByText("1");
+    const badge = within(screen.getByRole("tab", { name: /^Issues/ })).getByText("1");
     expect(badge.dataset.kit).toBe("Badge");
     expect(badge.style.background).toBe("var(--color-label-red)");
   });
@@ -115,6 +133,15 @@ describe("Console and Issues", () => {
     act(() => pushEntry("log", ["gone soon"]));
     fireEvent.click(screen.getByTitle("Clear log"));
     expect(screen.getByText("No console output yet.")).toBeTruthy();
+  });
+
+  it("takes REPL lines in the kit's text field, in the code font", () => {
+    mount();
+    const input = screen.getByPlaceholderText<HTMLInputElement>("Evaluate JavaScript…");
+    expect(input.dataset.kit).toBe("TextInput");
+    expect(input.classList.contains(classOf("font-code"))).toBe(true);
+    expect(input.getAttribute("spellcheck")).toBe("false");
+    expect(input.getAttribute("autocomplete")).toBe("off");
   });
 
   it("evaluates a REPL line and walks its history with the arrow keys", () => {
@@ -234,17 +261,6 @@ describe("Storage", () => {
 describe("in a narrow dock column", () => {
   const has = (el: Element, name: Parameters<typeof classOf>[0]) => el.classList.contains(classOf(name));
 
-  it("wraps the tab row so every tab stays in reach, each tab on one line with its badge", () => {
-    mount();
-    act(() => pushEntry("error", ["broken"]));
-    const issues = screen.getByRole("button", { name: /^Issues/ });
-    const row = issues.parentElement as HTMLElement;
-    expect(has(row, "flex-wrap")).toBe(true);
-    for (const t of within(row).getAllByRole("button")) {
-      expect(has(t, "shrink-0")).toBe(true);
-      expect(has(t, "whitespace-nowrap")).toBe(true);
-    }
-  });
 
   it("keeps the Console filter field wide enough to read, wrapping the buttons instead", () => {
     mount();
@@ -445,6 +461,7 @@ describe("popping out", () => {
   it("renders the docked panel in the main window", () => {
     mount({ desktop: false }, () => <DevTools />);
     expect(screen.getByTitle("Open in a separate window").dataset.kit).toBe("Button");
+    expect(screen.getByTitle("Open in a separate window").closest('[data-kit="Tabs"]')).not.toBeNull();
     expect(screen.queryByText("Developer Tools")).toBeNull();
   });
 });

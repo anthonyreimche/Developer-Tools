@@ -36,6 +36,7 @@ describe("VariablesTab", () => {
     reg.scoped("gps-track").set("map.overlays", { b: 2 }); // never read it: stale
     renderTab();
     const item = screen.getByRole("button", { name: /map\.overlays/ });
+    expect(item.closest("li")?.dataset.kit).toBe("ListRow");
     expect(item.textContent).toContain("rev 1");
     const badge = screen.getByLabelText("1 refused or lost").querySelector('[data-kit="Badge"]');
     expect(badge?.textContent).toBe("1");
@@ -54,7 +55,7 @@ describe("VariablesTab", () => {
     gps.set("map.overlays", { track: 1 });
     renderTab();
     const item = screen.getByRole("button", { name: /map\.overlays/ });
-    expect(item.textContent).toContain("gps-track (this window)");
+    expect(item.querySelector('[data-kit-part="subtitle"]')?.textContent).toBe("gps-track (this window)");
   });
 
   it("shows the subscribers in this window", () => {
@@ -151,11 +152,13 @@ describe("VariablesTab", () => {
     rig().variables.scoped("map").register("map.overlays", { initial: {} });
     renderTab();
     const list = screen.getByRole("list", { name: "Variables" });
-    const row = list.parentElement;
+    expect(list.dataset.kit).toBe("List");
+    const column = list.parentElement;
+    const row = column?.parentElement;
     expect(row?.parentElement?.classList).toContain(classOf("@container"));
     expect(row?.classList).toContain(classOf("@max-lg:flex-col"));
-    expect(list.classList).toContain(classOf("@max-lg:w-full"));
-    expect(list.classList).toContain(classOf("@max-lg:border-b"));
+    expect(column?.classList).toContain(classOf("@max-lg:w-full"));
+    expect(column?.classList).toContain(classOf("@max-lg:border-b"));
   });
 
   it("wraps long extension ids in the detail instead of widening it", () => {

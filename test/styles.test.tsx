@@ -28,14 +28,14 @@ const lines = css.split("\n").filter(Boolean);
 
 describe("devtoolsCss", () => {
   it("prefixes Tailwind's names, keeping them valid class names", () => {
-    expect(tw("flex px-2.5 hover:bg-surface-3 text-[11px] w-1/2")).toBe(
-      "sldt-flex sldt-px-2_5 sldt-hover_bg-surface-3 sldt-text-_11px_ sldt-w-1_2",
+    expect(tw("flex py-1.5 hover:bg-surface-2 text-[11px] w-1/2")).toBe(
+      "sldt-flex sldt-py-1_5 sldt-hover_bg-surface-2 sldt-text-_11px_ sldt-w-1_2",
     );
     expect(cx(tw("flex"), false, null, undefined, tw("block"))).toBe("sldt-flex sldt-block");
   });
 
   it("gives the utilities core's values, coloured from the theme tokens", () => {
-    expect(css).toContain(`:where(.${classOf("px-2.5")}) { padding-inline: 0.625rem; }`);
+    expect(css).toContain(`:where(.${classOf("py-1.5")}) { padding-block: 0.375rem; }`);
     expect(css).toContain(`:where(.${classOf("bg-surface-2")}) { background-color: var(--color-surface-2); }`);
     expect(css).toContain(`:where(.${classOf("font-code")}) { font-family: var(--font-code); }`);
     expect(css).toContain(
@@ -62,12 +62,11 @@ describe("devtoolsCss", () => {
 
   it("keeps hover behind a hover-capable pointer, as Tailwind does", () => {
     expect(css).toContain(
-      `@media (hover: hover) { :where(.${classOf("hover:bg-surface-3")}:hover) { background-color: var(--color-surface-3); } }`,
+      `@media (hover: hover) { :where(.${classOf("hover:bg-surface-2")}:hover) { background-color: var(--color-surface-2); } }`,
     );
     expect(css).toContain(
       `@media (hover: hover) { :where(.${classOf("group")}:hover .${classOf("group-hover:opacity-100")}) { opacity: 1; } }`,
     );
-    expect(css).toContain(`:where(.${classOf("placeholder:text-text-muted")})::placeholder { color: var(--color-text-muted); }`);
   });
 
   it("tints a focused field over its resting colour, as core's focus: utilities do", () => {
@@ -122,7 +121,7 @@ describe("devtoolsCss", () => {
     fireEvent.click(screen.getByText("thrown"));
     collect();
     for (const name of ["Issues", "System", "Storage", "Variables", "Pipeline", "Native"]) {
-      await act(async () => fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${name}`) })));
+      await act(async () => fireEvent.click(screen.getByRole("tab", { name: new RegExp(`^${name}`) })));
       if (name === "Storage") fireEvent.click(screen.getByText("sl_key"));
       if (name === "Variables") fireEvent.click(screen.getByRole("button", { name: "Edit value" }));
       collect();

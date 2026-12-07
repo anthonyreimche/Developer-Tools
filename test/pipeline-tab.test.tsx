@@ -248,7 +248,7 @@ describe("PipelineTab", () => {
     const rig = fakeApi({ pipeline: { rows: PROGRAMS } });
     initRuntime(rig.api);
     render(<DevToolsPanel />);
-    fireEvent.click(screen.getByRole("button", { name: "Pipeline" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Pipeline" }));
     expect(screen.getByRole("list", { name: "Pipeline" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "v2" }).getAttribute("aria-pressed")).toBe("true");
   });
