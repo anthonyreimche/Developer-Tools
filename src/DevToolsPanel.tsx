@@ -219,7 +219,7 @@ export function ConsoleTab({ entries, issuesOnly = false }: { entries: LogEntry[
           ↓
         </api.ui.Button>
         <api.ui.Button size="sm" variant="ghost" title="Clear log" onClick={clearLog}>
-          🗑
+          Clear
         </api.ui.Button>
       </div>
 

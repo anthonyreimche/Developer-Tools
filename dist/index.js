@@ -2461,7 +2461,7 @@ function Pr({ entries: n, issuesOnly: r = !1 }) {
 		variant: "ghost",
 		title: "Clear log",
 		onClick: Yn
-	}, "🗑")), /* @__PURE__ */ e.createElement("div", {
+	}, "Clear")), /* @__PURE__ */ e.createElement("div", {
 		ref: m,
 		className: c("min-h-0 flex-1 overflow-y-auto font-code")
 	}, h.length === 0 ? /* @__PURE__ */ e.createElement("div", { className: c("px-3 py-4 text-center text-text-muted") }, r ? "No warnings or errors." : "No console output yet.") : h.map((t) => {

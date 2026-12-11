@@ -123,6 +123,8 @@ describe("Console and Issues", () => {
     fireEvent.click(autoscroll);
     expect(screen.getByTitle("Autoscroll to newest").getAttribute("aria-pressed")).toBe("false");
     expect(screen.getByTitle("Clear log").dataset.kit).toBe("Button");
+    // Plain text in the theme's colour, not a colour emoji (#369).
+    expect(screen.getByTitle("Clear log").textContent).toBe("Clear");
     const badge = within(screen.getByRole("tab", { name: /^Issues/ })).getByText("1");
     expect(badge.dataset.kit).toBe("Badge");
     expect(badge.style.background).toBe("var(--color-label-red)");
