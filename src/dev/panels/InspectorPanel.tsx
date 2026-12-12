@@ -9,7 +9,7 @@
 // two ends and what flows along it; a port its node and the edges at it.
 
 import type { ReactNode } from "react";
-import { React, api } from "../../rt";
+import { React, api, english, type Translate } from "../../rt";
 import type { UniformDeclaration } from "../../safelight";
 import { cx, tw } from "../../styles";
 import { StatusBadge } from "../GraphView";
@@ -50,21 +50,21 @@ function Facts({ rows }: { rows: readonly Fact[] }) {
 }
 
 const NONE = "—";
-const yesNo = (v: boolean | undefined) => (v ? "yes" : "no");
 
 function formatNumber(n: number): string {
   return Number.isInteger(n) ? String(n) : String(Number(n.toPrecision(4)));
 }
 
-/** A drawn value as short text: numbers to four figures, long vectors cut. */
-export function formatValue(v: unknown): string {
+/** A drawn value as short text: numbers to four figures, long vectors cut,
+ *  in the language `t` gives (English without one). */
+export function formatValue(v: unknown, t: Translate = english): string {
   if (v === undefined || v === null) return NONE;
   if (typeof v === "number") return formatNumber(v);
   if (typeof v === "boolean") return String(v);
   const list = elementsOf(v);
   if (list) {
-    const shown = list.slice(0, 8).map((x) => (typeof x === "number" ? formatNumber(x) : String(x)));
-    return `[${shown.join(", ")}${list.length > 8 ? `, … ${list.length} in all` : ""}]`;
+    const shown = list.slice(0, 8).map((x) => (typeof x === "number" ? formatNumber(x) : String(x))).join(", ");
+    return list.length > 8 ? t("[{values}, … {count} in all]", { values: shown, count: list.length }) : `[${shown}]`;
   }
   const json = JSON.stringify(v) ?? String(v);
   return json.length > 120 ? `${json.slice(0, 120)}…` : json;
@@ -78,10 +78,11 @@ export function InspectorPanel() {
   const graph = useGraph(model);
   const selection = devView()((s) => s.selection);
   const source = useLive();
+  const t = api.i18n.useT();
 
   let body: ReactNode;
   if (!selection) {
-    body = <div className={tw("p-3 text-text-muted")}>Select a node, port or edge in the graph.</div>;
+    body = <div className={tw("p-3 text-text-muted")}>{t("Select a node, port or edge in the graph.")}</div>;
   } else if (selection.kind === "edge") {
     const edge = graph.edges.find((e) => e.id === selection.id);
     body = edge ? <EdgeInspector edge={edge} model={model} /> : <Gone />;
@@ -102,7 +103,8 @@ export function InspectorPanel() {
 }
 
 function Gone() {
-  return <div className={tw("p-3 text-text-muted")}>The selection is no longer in the graph.</div>;
+  const t = api.i18n.useT();
+  return <div className={tw("p-3 text-text-muted")}>{t("The selection is no longer in the graph.")}</div>;
 }
 
 function NodeInspector({
@@ -124,8 +126,8 @@ function NodeInspector({
   return <Gone />;
 }
 
-function nodeName(id: string, model: Model): string {
-  if (id === CORE_NODE) return "Safelight core";
+function nodeName(id: string, model: Model, t: Translate): string {
+  if (id === CORE_NODE) return t("Safelight core");
   const band = model.bands.find((b) => b.id === id);
   if (band) return band.name;
   return model.stages.find((s) => s.id === id)?.name ?? id;
@@ -133,25 +135,26 @@ function nodeName(id: string, model: Model): string {
 
 function CoreInspector({ graph }: { graph: Graph }) {
   const groups = Object.entries(CORE_GROUP_LABEL);
+  const t = api.i18n.useT();
   return (
     <>
-      <Section title="Node">
+      <Section title={t("Node")}>
         <div
           className={tw("font-medium text-text-primary")}
-          title="What core hands extensions and stages, and what it takes back from them."
+          title={t("What core hands extensions and stages, and what it takes back from them.")}
         >
-          Safelight core
+          {t("Safelight core")}
         </div>
       </Section>
       {groups.map(([group, label]) => (
-        <Section key={group} title={label}>
+        <Section key={group} title={t(label)}>
           <ul>
             {graph.core
               .filter((p) => p.group === group)
               .map((p) => (
                 <li key={p.id} className={p.used ? undefined : MUTED}>
                   {p.label}
-                  {!p.used && " (nothing in the graph uses it)"}
+                  {!p.used && ` ${t("(nothing in the graph uses it)")}`}
                 </li>
               ))}
           </ul>
@@ -161,29 +164,31 @@ function CoreInspector({ graph }: { graph: Graph }) {
   );
 }
 
-const SOURCE_TEXT = { builtin: "built-in", installed: "installed", dev: "dev folder" } as const;
+export const SOURCE_TEXT = { builtin: "built-in", installed: "installed", dev: "dev folder" } as const;
 
 function BandInspector({ band }: { band: Band }) {
   const info = band.info;
+  const t = api.i18n.useT();
+  const none = t("none");
   return (
     <>
-      <Section title="Extension">
+      <Section title={t("Extension")}>
         <div className={tw("font-medium text-text-primary")}>{band.name}</div>
         <div className={CODE}>{band.extensionId}</div>
         <div className={tw("mt-1 flex flex-wrap items-center gap-1.5")}>
           <StatusBadge state={band.status} />
           {band.version && <span className={MUTED}>v{band.version}</span>}
-          {band.source && <span className={MUTED}>{SOURCE_TEXT[band.source]}</span>}
+          {band.source && <span className={MUTED}>{t(SOURCE_TEXT[band.source])}</span>}
         </div>
         {band.status.message && <p className={tw("mt-1 break-words text-label-red")}>{band.status.message}</p>}
       </Section>
-      <Section title="Contributions">
+      <Section title={t("Contributions")}>
         {band.contributions.length === 0 ? (
-          <div className={MUTED}>Nothing registered in this window.</div>
+          <div className={MUTED}>{t("Nothing registered in this window.")}</div>
         ) : (
           <Facts
             rows={band.contributions.map((c) => [
-              c.label,
+              t(c.label),
               <span key={c.kind} className={CODE}>
                 {c.ids.join(", ")}
               </span>,
@@ -191,25 +196,25 @@ function BandInspector({ band }: { band: Band }) {
           />
         )}
       </Section>
-      <Section title="Variables">
+      <Section title={t("Variables")}>
         <Facts
           rows={[
-            ["Subscribed", band.subscribed.length > 0 ? band.subscribed.join(", ") : "none"],
+            [t("Subscribed"), band.subscribed.length > 0 ? band.subscribed.join(", ") : none],
             [
-              "Written",
-              band.written.length > 0 ? band.written.join(", ") : "none",
-              "Writers come from each variable's recent history, so an older write may not show.",
+              t("Written"),
+              band.written.length > 0 ? band.written.join(", ") : none,
+              t("Writers come from each variable's recent history, so an older write may not show."),
             ],
           ]}
         />
       </Section>
       {info && (
-        <Section title="Failures">
+        <Section title={t("Failures")}>
           <Facts
             rows={[
-              ["Start", info.failure ? `${info.failure.reason}: ${info.failure.message}` : "none"],
-              ["Callbacks", info.callbackFailures > 0 ? "one has failed" : "none failed"],
-              ["Dev folder", info.devError ?? "none"],
+              [t("Start"), info.failure ? `${info.failure.reason}: ${info.failure.message}` : none],
+              [t("Callbacks"), info.callbackFailures > 0 ? t("one has failed") : t("none failed")],
+              [t("Dev folder"), info.devError ?? none],
             ]}
           />
         </Section>
@@ -221,14 +226,16 @@ function BandInspector({ band }: { band: Band }) {
 interface UniformRow {
   key: string;
   decl: UniformDeclaration | null;
-  where: string;
+  /** The pass, counted from 1, that declares it; "derived" for a value only
+   *  the stage's derive gives; null for the stage's own. */
+  where: number | "derived" | null;
 }
 
 function uniformRows(node: StageNode, values: StageValues | null): UniformRow[] {
   const s = node.stage;
-  const rows: UniformRow[] = s.uniforms.map((u) => ({ key: u.key, decl: u, where: "" }));
+  const rows: UniformRow[] = s.uniforms.map((u) => ({ key: u.key, decl: u, where: null }));
   (s.passes ?? []).forEach((p, i) => {
-    for (const u of p.uniforms ?? []) rows.push({ key: u.key, decl: u, where: `pass ${i + 1}` });
+    for (const u of p.uniforms ?? []) rows.push({ key: u.key, decl: u, where: i + 1 });
   });
   const declared = new Set(rows.map((r) => r.key));
   const prefix = `${s.id}.`;
@@ -247,21 +254,24 @@ function StageInspector({ node, source }: { node: StageNode; source: LiveSource 
   const values = useLiveValues(node.stageId, source);
   const running = node.state.status === "running";
   const rest = running && s.dormantWhen ? (values ? atRest(s, values) : null) : undefined;
+  const t = api.i18n.useT();
+  const yesNo = (v: boolean | undefined) => (v ? t("yes") : t("no"));
   const iterations = (s.passes ?? []).map((p) =>
     p.iterations === undefined
       ? "1"
       : typeof p.iterations === "number"
         ? String(p.iterations)
-        : `${p.iterations.key} (up to ${p.iterations.max})`,
+        : t("{key} (up to {max})", { key: p.iterations.key, max: p.iterations.max }),
   );
+  const passes = s.passes?.length ?? 0;
 
   return (
     <>
-      <Section title="Stage">
+      <Section title={t("Stage")}>
         <div className={tw("font-medium text-text-primary")}>{node.name}</div>
         <div className={CODE}>{node.stageId}</div>
         <div className={tw("mt-1")}>
-          <span className={TONE_TEXT[node.state.tone]}>{node.state.label}</span>
+          <span className={TONE_TEXT[node.state.tone]}>{t(node.state.label)}</span>
           <span className={tw("ml-1.5 text-text-secondary")}>{node.state.reason}</span>
         </div>
         {node.state.failure && (
@@ -270,55 +280,60 @@ function StageInspector({ node, source }: { node: StageNode; source: LiveSource 
           </pre>
         )}
       </Section>
-      <Section title="Declaration">
+      <Section title={t("Declaration")}>
         <Facts
           rows={[
-            ["Extension", node.extensionId],
-            ["Phase", s.phase],
-            ["Priority", String(s.priority ?? 100)],
-            ["Anchor", s.anchor ?? NONE],
-            ["After", s.after?.length ? s.after.join(", ") : NONE],
-            ["Reads", s.reads ?? "source"],
-            ["Space", s.space ? `${s.space.encoding}/${s.space.primaries ?? "rec709"}` : NONE],
-            ["Mask", s.mask?.maskable ? "maskable" : "no"],
-            ["Geometry", s.geometry ? `region ${s.geometry.region}, inverse ${s.geometry.inverse}` : "no"],
-            ["View only", yesNo(s.viewOnly)],
-            ["Keeps detail", yesNo(s.keepsDetail)],
-            ["Dormant when", s.dormantWhen ? formatValue(s.dormantWhen) : NONE],
+            [t("Extension"), node.extensionId],
+            [t("Phase"), s.phase],
+            [t("Priority"), String(s.priority ?? 100)],
+            [t("Anchor"), s.anchor ?? NONE],
+            [t("After"), s.after?.length ? s.after.join(", ") : NONE],
+            [t("Reads"), s.reads ?? "source"],
+            [t("Space"), s.space ? `${s.space.encoding}/${s.space.primaries ?? "rec709"}` : NONE],
+            [t("Mask"), s.mask?.maskable ? t("maskable") : t("no")],
             [
-              "At rest",
+              t("Geometry"),
+              s.geometry ? t("region {region}, inverse {inverse}", { region: s.geometry.region, inverse: s.geometry.inverse }) : t("no"),
+            ],
+            [t("View only"), yesNo(s.viewOnly)],
+            [t("Keeps detail"), yesNo(s.keepsDetail)],
+            [t("Dormant when"), s.dormantWhen ? formatValue(s.dormantWhen, t) : NONE],
+            [
+              t("At rest"),
               rest === undefined
                 ? NONE
                 : rest === null
-                  ? "waiting for the drawn values"
+                  ? t("waiting for the drawn values")
                   : rest
-                    ? "yes: idle, every listed uniform at its rest value"
-                    : "no",
+                    ? t("yes: idle, every listed uniform at its rest value")
+                    : t("no"),
             ],
           ]}
         />
       </Section>
-      <Section title="Uniforms">
+      <Section title={t("Uniforms")}>
         <UniformTable node={node} values={values} source={source} />
       </Section>
-      {(s.passes?.length ?? 0) > 0 && (
-        <Section title="Passes">
+      {passes > 0 && (
+        <Section title={t("Passes")}>
           <div>
-            {s.passes?.length} {s.passes?.length === 1 ? "pass" : "passes"}, draws: {iterations.join(", ")}
+            {passes === 1
+              ? t("1 pass, draws: {draws}", { draws: iterations.join(", ") })
+              : t("{count} passes, draws: {draws}", { count: passes, draws: iterations.join(", ") })}
           </div>
         </Section>
       )}
       {(s.textures?.length ?? 0) > 0 && (
-        <Section title="Textures">
-          <Facts rows={(s.textures ?? []).map((t) => [t.key, t.kind])} />
+        <Section title={t("Textures")}>
+          <Facts rows={(s.textures ?? []).map((texture) => [texture.key, texture.kind])} />
         </Section>
       )}
       {((s.produces?.length ?? 0) > 0 || (s.consumes?.length ?? 0) > 0) && (
-        <Section title="Inter-stage values">
+        <Section title={t("Inter-stage values")}>
           <Facts
             rows={[
-              ["Produces", s.produces?.map((p) => `isv_${p.name} (${p.glslType})`).join(", ") || NONE],
-              ["Consumes", s.consumes?.map((n) => `isv_${n}`).join(", ") || NONE],
+              [t("Produces"), s.produces?.map((p) => `isv_${p.name} (${p.glslType})`).join(", ") || NONE],
+              [t("Consumes"), s.consumes?.map((n) => `isv_${n}`).join(", ") || NONE],
             ]}
           />
         </Section>
@@ -329,20 +344,23 @@ function StageInspector({ node, source }: { node: StageNode; source: LiveSource 
 
 function UniformTable({ node, values, source }: { node: StageNode; values: StageValues | null; source: LiveSource | null }) {
   const rows = uniformRows(node, values);
-  if (rows.length === 0) return <div className={MUTED}>None.</div>;
+  const t = api.i18n.useT();
+  if (rows.length === 0) return <div className={MUTED}>{t("None.")}</div>;
   const derived = node.stage.derive !== undefined;
+  const where = (r: UniformRow) =>
+    r.where === null ? null : r.where === "derived" ? t("derived") : t("pass {number}", { number: r.where });
   return (
     <table className={tw("w-full")}>
       <thead>
         <tr className={MUTED}>
-          <th className={tw("pr-2 text-left font-normal")}>Key</th>
-          <th className={tw("pr-2 text-left font-normal")}>Type</th>
-          <th className={tw("pr-2 text-left font-normal")}>Default</th>
+          <th className={tw("pr-2 text-left font-normal")}>{t("Key")}</th>
+          <th className={tw("pr-2 text-left font-normal")}>{t("Type")}</th>
+          <th className={tw("pr-2 text-left font-normal")}>{t("Default")}</th>
           <th
             className={tw("text-left font-normal")}
-            title={source ? `Live values from ${source.window}` : "Live values show while a window has a live develop view"}
+            title={source ? t("Live values from {window}", { window: source.window }) : t("Live values show while a window has a live develop view")}
           >
-            {derived ? "Live (derived)" : "Live"}
+            {derived ? t("Live (derived)") : t("Live")}
           </th>
         </tr>
       </thead>
@@ -351,12 +369,12 @@ function UniformTable({ node, values, source }: { node: StageNode; values: Stage
           <tr key={`${r.where}:${r.key}`} className={tw("align-top")}>
             <td className={tw("pr-2 break-all")}>
               {r.key}
-              {r.where && <span className={tw("ml-1 text-text-secondary")}>{r.where}</span>}
+              {r.where !== null && <span className={tw("ml-1 text-text-secondary")}>{where(r)}</span>}
             </td>
             <td className={tw("pr-2 text-text-secondary")}>{r.decl ? r.decl.glslType : NONE}</td>
-            <td className={tw("pr-2 text-text-secondary")}>{r.decl ? formatValue(r.decl.default) : NONE}</td>
+            <td className={tw("pr-2 text-text-secondary")}>{r.decl ? formatValue(r.decl.default, t) : NONE}</td>
             <td className={cx(tw("break-all"), values ? tw("text-text-primary") : tw("text-text-secondary"))}>
-              {formatValue(valueOf(values, node.stageId, r.key))}
+              {formatValue(valueOf(values, node.stageId, r.key), t)}
             </td>
           </tr>
         ))}
@@ -365,7 +383,7 @@ function UniformTable({ node, values, source }: { node: StageNode; values: Stage
   );
 }
 
-const EDGE_KIND: Readonly<Record<Edge["kind"], string>> = {
+export const EDGE_KIND: Readonly<Record<Edge["kind"], string>> = {
   colour: "Colour, from one stage to the next",
   isv: "An inter-stage value",
   resource: "A resource core hands the stage",
@@ -374,15 +392,16 @@ const EDGE_KIND: Readonly<Record<Edge["kind"], string>> = {
 };
 
 function EdgeInspector({ edge, model }: { edge: Edge; model: Model }) {
+  const t = api.i18n.useT();
   return (
-    <Section title="Edge">
+    <Section title={t("Edge")}>
       <Facts
         rows={[
-          ["From", `${nodeName(edge.from.node, model)} · ${edge.from.port}`],
-          ["To", `${nodeName(edge.to.node, model)} · ${edge.to.port}`],
-          ["Kind", EDGE_KIND[edge.kind]],
-          ["Carries", edge.label],
-          ["Owner", nodeName(`band:${edge.owner}`, model)],
+          [t("From"), `${nodeName(edge.from.node, model, t)} · ${edge.from.port}`],
+          [t("To"), `${nodeName(edge.to.node, model, t)} · ${edge.to.port}`],
+          [t("Kind"), t(EDGE_KIND[edge.kind])],
+          [t("Carries"), edge.label],
+          [t("Owner"), nodeName(`band:${edge.owner}`, model, t)],
         ]}
       />
     </Section>
@@ -393,20 +412,23 @@ function PortInspector({ node, port, graph, model }: { node: string; port: strin
   const edges = graph.edges.filter(
     (e) => (e.from.node === node && e.from.port === port) || (e.to.node === node && e.to.port === port),
   );
+  const t = api.i18n.useT();
   return (
-    <Section title="Port">
+    <Section title={t("Port")}>
       <div className={tw("text-text-primary")}>
-        {nodeName(node, model)} · <span className={CODE}>{port}</span>
+        {nodeName(node, model, t)} · <span className={CODE}>{port}</span>
       </div>
       {edges.length === 0 ? (
-        <div className={MUTED}>No edges in the graph end here.</div>
+        <div className={MUTED}>{t("No edges in the graph end here.")}</div>
       ) : (
         <ul className={tw("mt-1")}>
           {edges.map((e) => {
             const other = e.from.node === node && e.from.port === port ? e.to : e.from;
             return (
               <li key={e.id} className={tw("text-text-secondary")}>
-                {e.label} {e.from.node === node ? "to" : "from"} {nodeName(other.node, model)}
+                {e.from.node === node
+                  ? t("{carries} to {node}", { carries: e.label, node: nodeName(other.node, model, t) })
+                  : t("{carries} from {node}", { carries: e.label, node: nodeName(other.node, model, t) })}
               </li>
             );
           })}

@@ -20,31 +20,32 @@ function Toolbar({ bandIds }: { bandIds: readonly string[] }) {
   const showAll = store((s) => s.showAll);
   const showEmpty = store((s) => s.showEmpty);
   const actions = store.getState();
+  const t = api.i18n.useT();
   return (
     <div className={tw("flex shrink-0 flex-wrap items-center gap-1.5 border-b border-border-subtle bg-surface-2 px-2 py-1.5")}>
       <span className={tw("w-56 min-w-0")}>
         <api.ui.TextInput
           value={search}
           onChange={actions.setSearch}
-          placeholder="Search extensions and stages…"
+          placeholder={t("Search extensions and stages…")}
           className={tw("bg-surface-1 focus:bg-surface-3")}
         />
       </span>
       <api.ui.Button size="sm" variant="ghost" active={showAll} aria-pressed={showAll} onClick={actions.toggleShowAll}>
-        All extensions
+        {t("All extensions")}
       </api.ui.Button>
       <api.ui.Button size="sm" variant="ghost" active={showEmpty} aria-pressed={showEmpty} onClick={actions.toggleShowEmpty}>
-        Empty phases
+        {t("Empty phases")}
       </api.ui.Button>
       <span className={tw("flex-1")} />
       <api.ui.Button size="sm" variant="ghost" onClick={actions.requestFit}>
-        Fit
+        {t("Fit")}
       </api.ui.Button>
       <api.ui.Button size="sm" variant="ghost" onClick={() => actions.setCollapsed(bandIds, true)}>
-        Collapse all
+        {t("Collapse all")}
       </api.ui.Button>
       <api.ui.Button size="sm" variant="ghost" onClick={() => actions.setCollapsed(bandIds, false)}>
-        Expand all
+        {t("Expand all")}
       </api.ui.Button>
     </div>
   );

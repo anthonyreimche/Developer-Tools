@@ -44,11 +44,12 @@ function VariablesView({ inspector, variables }: { inspector: VariablesInspector
   const list = React.useMemo(() => inspector.inspect(), [inspector, count]);
   const [selected, setSelected] = React.useState<string | null>(null);
   const current = list.find((v) => v.snapshot.name === selected) ?? list[0] ?? null;
+  const t = api.i18n.useT();
 
   if (!current)
     return (
       <div className={tw("p-3 text-text-muted")}>
-        No shared variables yet. Extensions create them with api.variables.register().
+        {t("No shared variables yet. Extensions create them with api.variables.register().")}
       </div>
     );
 
@@ -61,7 +62,7 @@ function VariablesView({ inspector, variables }: { inspector: VariablesInspector
             "w-56 shrink-0 overflow-y-auto border-r border-border-subtle @max-lg:w-full @max-lg:max-h-32 @max-lg:border-r-0 @max-lg:border-b",
           )}
         >
-          <api.ui.List ariaLabel="Variables">
+          <api.ui.List ariaLabel={t("Variables")}>
             {list.map((v) => {
               const name = v.snapshot.name;
               const problems = v.history.filter((h) => h.outcome !== "accepted").length;
@@ -71,9 +72,9 @@ function VariablesView({ inspector, variables }: { inspector: VariablesInspector
                   label={<span className={tw("font-code")}>{name}</span>}
                   detail={
                     <>
-                      rev {v.snapshot.revision.n} · {formatBytes(v.size)}
+                      {t("rev {revision} · {size}", { revision: v.snapshot.revision.n, size: formatBytes(v.size) })}
                       {problems > 0 && (
-                        <span className={tw("ml-1")} aria-label={`${problems} refused or lost`}>
+                        <span className={tw("ml-1")} aria-label={t("{count} refused or lost", { count: problems })}>
                           <api.ui.Badge color={api.ui.tokens.labelYellow}>{problems}</api.ui.Badge>
                         </span>
                       )}
@@ -106,11 +107,12 @@ function VariableDetail({
 }) {
   const [draft, setDraft] = React.useState<string | null>(null);
   const [result, setResult] = React.useState<string | null>(null);
+  const t = api.i18n.useT();
   const s = v.snapshot;
   const json = React.useMemo(() => JSON.stringify(s.value, null, 2), [s.value]);
   const shown =
     json.length > VALUE_DISPLAY_LIMIT
-      ? `${json.slice(0, VALUE_DISPLAY_LIMIT)}\n… cut off: ${formatBytes(json.length)} of JSON`
+      ? `${json.slice(0, VALUE_DISPLAY_LIMIT)}\n${t("… cut off: {size} of JSON", { size: formatBytes(json.length) })}`
       : json;
   const lastWrite = [...v.history].reverse().find((h) => h.outcome === "accepted");
 
@@ -125,70 +127,79 @@ function VariableDetail({
     try {
       value = JSON.parse(draft ?? "");
     } catch (err) {
-      setResult(`Not valid JSON: ${err instanceof Error ? err.message : String(err)}`);
+      setResult(t("Not valid JSON: {message}", { message: err instanceof Error ? err.message : String(err) }));
       return;
     }
     const r = variables.set(s.name, value);
     if (r.ok) {
       setDraft(null);
-      setResult(`Saved as revision ${r.revision.n}.`);
+      setResult(t("Saved as revision {revision}.", { revision: r.revision.n }));
     } else if (r.reason === "stale") {
       setResult(
-        `${writerName(inspector, r.current.writer)} changed it since you opened the editor. Cancel and edit again to start from the new value.`,
+        t("{writer} changed it since you opened the editor. Cancel and edit again to start from the new value.", {
+          writer: writerName(inspector, r.current.writer),
+        }),
       );
     } else if (r.reason === "invalid") {
-      setResult(`Refused: ${r.message}.`);
+      setResult(t("Refused: {message}.", { message: r.message }));
     } else {
-      setResult("Refused: nobody has registered this variable.");
+      setResult(t("Refused: nobody has registered this variable."));
     }
   };
 
   const outcomeText = (h: VariableHistoryItem): string => {
     switch (h.outcome) {
       case "accepted":
-        return "accepted";
+        return t("accepted");
       case "stale":
-        return `refused: hadn't seen rev ${h.revision.n}${h.other ? ` by ${writerName(inspector, h.other)}` : ""}`;
+        return h.other
+          ? t("refused: hadn't seen rev {revision} by {writer}", { revision: h.revision.n, writer: writerName(inspector, h.other) })
+          : t("refused: hadn't seen rev {revision}", { revision: h.revision.n });
       case "invalid":
-        return `refused: ${h.message ?? "not JSON data"}`;
+        return h.message === undefined ? t("refused: not JSON data") : t("refused: {message}", { message: h.message });
       case "lost":
-        return `lost to ${h.other ? writerName(inspector, h.other) : "another window"}`;
+        return h.other ? t("lost to {writer}", { writer: writerName(inspector, h.other) }) : t("lost to another window");
     }
   };
 
   return (
     <div className={tw("flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-y-auto p-2 wrap-anywhere")}>
       <dl className={tw("grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5")}>
-        <dt className={TERM}>Name</dt>
+        <dt className={TERM}>{t("Name")}</dt>
         <dd className={tw("font-code")}>{s.name}</dd>
         {s.description && (
           <>
-            <dt className={TERM}>Description</dt>
+            <dt className={TERM}>{t("Description")}</dt>
             <dd>{s.description}</dd>
           </>
         )}
-        <dt className={TERM}>Registered by</dt>
+        <dt className={TERM}>{t("Registered by")}</dt>
         <dd>{writerName(inspector, s.registeredBy)}</dd>
-        <dt className={TERM}>Last write</dt>
+        <dt className={TERM}>{t("Last write")}</dt>
         <dd>
-          {writerName(inspector, s.writer)}, revision {s.revision.n}
-          {lastWrite ? `, ${new Date(lastWrite.time).toLocaleTimeString()}` : ""}
+          {lastWrite
+            ? t("{writer}, revision {revision}, {time}", {
+                writer: writerName(inspector, s.writer),
+                revision: s.revision.n,
+                time: new Date(lastWrite.time).toLocaleTimeString(),
+              })
+            : t("{writer}, revision {revision}", { writer: writerName(inspector, s.writer), revision: s.revision.n })}
         </dd>
-        <dt className={TERM}>Subscribers here</dt>
-        <dd>{v.subscribers.length > 0 ? v.subscribers.join(", ") : "none"}</dd>
+        <dt className={TERM}>{t("Subscribers here")}</dt>
+        <dd>{v.subscribers.length > 0 ? v.subscribers.join(", ") : t("none")}</dd>
       </dl>
 
       <details open>
-        <summary className={tw("cursor-pointer text-text-muted")}>Value</summary>
+        <summary className={tw("cursor-pointer text-text-muted")}>{t("Value")}</summary>
         <div className={tw("my-1 flex items-center gap-2")}>
           {draft === null ? (
             <api.ui.Button size="sm" variant="ghost" onClick={startEdit}>
-              Edit value
+              {t("Edit value")}
             </api.ui.Button>
           ) : (
             <>
               <api.ui.Button size="sm" variant="primary" onClick={save}>
-                Save
+                {t("Save")}
               </api.ui.Button>
               <api.ui.Button
                 size="sm"
@@ -198,7 +209,7 @@ function VariableDetail({
                   setResult(null);
                 }}
               >
-                Cancel
+                {t("Cancel")}
               </api.ui.Button>
             </>
           )}
@@ -206,20 +217,20 @@ function VariableDetail({
         {draft === null ? (
           <pre className={tw("max-h-64 overflow-auto rounded bg-surface-2 p-1.5 font-code text-[11px]")}>{shown}</pre>
         ) : (
-          <api.ui.TextArea mono aria-label="New value (JSON)" value={draft} onChange={setDraft} className={tw("h-40")} />
+          <api.ui.TextArea mono aria-label={t("New value (JSON)")} value={draft} onChange={setDraft} className={tw("h-40")} />
         )}
         {result && <p className={tw("mt-1 text-text-secondary")}>{result}</p>}
       </details>
 
       <section>
-        <div className={tw("mb-1 text-text-muted")}>History (newest first)</div>
+        <div className={tw("mb-1 text-text-muted")}>{t("History (newest first)")}</div>
         <table className={tw("w-full")}>
           <tbody>
             {[...v.history].reverse().map((h, i) => (
               <tr key={`${h.time}-${i}`} className={h.outcome === "accepted" ? undefined : tw("text-label-yellow")}>
                 <td className={tw("pr-2 align-top text-text-muted")}>{new Date(h.time).toLocaleTimeString()}</td>
                 <td className={tw("pr-2 align-top")}>{writerName(inspector, h.writer)}</td>
-                <td className={tw("pr-2 align-top")}>rev {h.revision.n}</td>
+                <td className={tw("pr-2 align-top")}>{t("rev {revision}", { revision: h.revision.n })}</td>
                 <td className={tw("align-top")}>{outcomeText(h)}</td>
               </tr>
             ))}

@@ -163,6 +163,8 @@ interface ModelKey {
   failures: string;
   variables: number;
   appVersion: string | null;
+  /** The stage reasons are worded in it. */
+  language: string;
 }
 
 const sameKey = (a: ModelKey, b: ModelKey) =>
@@ -172,7 +174,8 @@ const sameKey = (a: ModelKey, b: ModelKey) =>
   a.live === b.live &&
   a.failures === b.failures &&
   a.variables === b.variables &&
-  a.appVersion === b.appVersion;
+  a.appVersion === b.appVersion &&
+  a.language === b.language;
 
 const liveKey = (live: LiveRenderStatus | null) =>
   live ? [live.programStages, live.dormant, live.overflowed].map((l) => l.join(",")).join("|") : "";
@@ -194,6 +197,8 @@ export function useModel(): Model {
   const source = useLive();
   const live = source?.live ?? null;
   const failures = source?.failures ?? NO_FAILURES;
+  const t = api.i18n.useT();
+  const language = api.i18n.useLanguage();
   const key: ModelKey = {
     registry,
     extensions,
@@ -202,6 +207,7 @@ export function useModel(): Model {
     failures: JSON.stringify(failures),
     variables,
     appVersion: version,
+    language,
   };
   if (!sharedModel || !sameKey(sharedModel.key, key)) {
     const input: GraphInput = {
@@ -213,7 +219,7 @@ export function useModel(): Model {
       variables: inspector?.inspect() ?? NO_VARIABLES,
       appVersion: version,
     };
-    sharedModel = { key, model: buildModel(input) };
+    sharedModel = { key, model: buildModel(input, t) };
   }
   return sharedModel.model;
 }

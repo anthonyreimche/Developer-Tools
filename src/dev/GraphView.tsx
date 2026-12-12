@@ -52,6 +52,7 @@ interface ContentProps {
 
 export function GraphView({ layout, linked, selection }: ContentProps) {
   const ref = React.useRef<HTMLDivElement>(null);
+  const tr = api.i18n.useT();
   const store = devView();
   const view = store((s) => s.view);
   const fitRequest = store((s) => s.fitRequest);
@@ -153,7 +154,7 @@ export function GraphView({ layout, linked, selection }: ContentProps) {
       ref={ref}
       data-testid="dev-viewport"
       tabIndex={0}
-      aria-label="Extension graph"
+      aria-label={tr("Extension graph")}
       className={tw("relative h-full w-full overflow-hidden outline-none")}
       style={{ cursor: panning ? api.cursors.resolve("panning") : undefined, touchAction: "none" }}
       onPointerDown={onPointerDown}
@@ -179,7 +180,7 @@ export function GraphView({ layout, linked, selection }: ContentProps) {
   );
 }
 
-const SOURCE_LABEL: Readonly<Record<"builtin" | "installed" | "dev", string>> = {
+export const SOURCE_LABEL: Readonly<Record<"builtin" | "installed" | "dev", string>> = {
   builtin: "built-in",
   installed: "installed",
   dev: "dev folder",
@@ -206,6 +207,7 @@ function markColour(tone: Tone, owner: string): string {
 
 export function StatusBadge({ state }: { state: ExtensionState }) {
   const t = api.ui.tokens;
+  const tr = api.i18n.useT();
   const colour = markColour(state.tone, t.accent);
   return (
     <span
@@ -213,7 +215,7 @@ export function StatusBadge({ state }: { state: ExtensionState }) {
       style={{ background: tint(colour, "transparent", 28) }}
       title={state.message ?? undefined}
     >
-      {state.label}
+      {tr(state.label)}
     </span>
   );
 }
@@ -247,6 +249,7 @@ function content(): ComponentType<ContentProps> {
 
 function GraphContent({ layout, linked, selection }: ContentProps) {
   const t = api.ui.tokens;
+  const tr = api.i18n.useT();
   const select = devView().getState().select;
   const dimmed = (id: string) => (linked ? !linked.nodes.has(id) : false);
   const portSelected = (node: string, port: string) =>
@@ -270,7 +273,7 @@ function GraphContent({ layout, linked, selection }: ContentProps) {
           }}
         >
           <div
-            title={lane.label}
+            title={tr(lane.label)}
             className={tw("truncate px-2 py-2 text-[11px] uppercase tracking-widest text-text-secondary")}
             style={
               lane.empty && lane.w < NODE_W
@@ -278,7 +281,7 @@ function GraphContent({ layout, linked, selection }: ContentProps) {
                 : undefined
             }
           >
-            {lane.label}
+            {tr(lane.label)}
           </div>
         </div>
       ))}
@@ -404,6 +407,7 @@ function CoreNode({
   portSelected: (port: string) => boolean;
 }) {
   const t = api.ui.tokens;
+  const tr = api.i18n.useT();
   const { core } = layout;
   return (
     <div
@@ -418,7 +422,7 @@ function CoreNode({
         className={tw("border-b border-border-subtle px-2 py-1.5 text-[12px] font-medium text-text-primary")}
         style={{ background: tint(t.accent, t.surface3, 22) }}
       >
-        Safelight core
+        {tr("Safelight core")}
       </div>
       {layout.coreGroups.map((g) => (
         <div
@@ -426,7 +430,7 @@ function CoreNode({
           className={tw("absolute text-right text-[11px] uppercase tracking-widest text-text-secondary")}
           style={{ top: g.y - core.y + 6, right: 10 }}
         >
-          {g.label}
+          {tr(g.label)}
         </div>
       ))}
       {layout.corePorts.map((p) => (
@@ -470,6 +474,7 @@ function BandView({
   portSelected: (port: string) => boolean;
 }) {
   const t = api.ui.tokens;
+  const tr = api.i18n.useT();
   const b = laid.band;
   const colour = extensionColour(b.extensionId, t);
   const opacity = dimmed ? DIM_OPACITY : 1;
@@ -497,7 +502,7 @@ function BandView({
         <api.ui.Button
           size="sm"
           variant="ghost"
-          aria-label={`${laid.collapsed ? "Expand" : "Collapse"} ${b.name}`}
+          aria-label={laid.collapsed ? tr("Expand {name}", { name: b.name }) : tr("Collapse {name}", { name: b.name })}
           onClick={toggle}
           className={tw("shrink-0 font-code")}
         >
@@ -508,7 +513,7 @@ function BandView({
           <span className={tw("min-w-0 truncate font-code text-[11px] text-text-secondary")}>{b.extensionId}</span>
         )}
         {b.version && <span className={tw("shrink-0 text-[11px] text-text-secondary")}>v{b.version}</span>}
-        {b.source && <span className={tw("shrink-0 text-[11px] text-text-secondary")}>{SOURCE_LABEL[b.source]}</span>}
+        {b.source && <span className={tw("shrink-0 text-[11px] text-text-secondary")}>{tr(SOURCE_LABEL[b.source])}</span>}
         <StatusBadge state={b.status} />
         {b.stages.length > 0 && (
           <span className={tw("ml-auto shrink-0 text-[11px] text-text-secondary")}>
@@ -602,6 +607,7 @@ function StageView({
   onSelect: (selection: Selection) => void;
 }) {
   const t = api.ui.tokens;
+  const tr = api.i18n.useT();
   const s = laid.stage;
   const owner = extensionColour(s.extensionId, t);
   const mark = markColour(s.state.tone, owner);
@@ -624,12 +630,12 @@ function StageView({
       <div
         className={tw("flex items-center gap-1 rounded px-2")}
         style={{ height: NODE_HEAD_H, background: tint(owner, t.surface3, 22) }}
-        title={`${s.stageId}: ${s.state.label}. ${s.state.reason}`}
+        title={tr("{stage}: {status}. {reason}", { stage: s.stageId, status: tr(s.state.label), reason: s.state.reason })}
       >
         <span className={tw("shrink-0 rounded-full")} style={{ width: 7, height: 7, background: mark }} />
         <span className={tw("min-w-0 flex-1 truncate text-[12px] font-medium text-text-primary")}>{s.name}</span>
         {s.anchor && (
-          <span className={tw("shrink-0 rounded bg-surface-3 px-1 text-[11px] text-text-secondary")}>at {s.anchor}</span>
+          <span className={tw("shrink-0 rounded bg-surface-3 px-1 text-[11px] text-text-secondary")}>{tr("at {anchor}", { anchor: s.anchor })}</span>
         )}
         {s.state.copies > 0 && <span className={tw("shrink-0 text-[11px] text-text-secondary")}>×{s.state.copies}</span>}
       </div>

@@ -5,11 +5,12 @@
 
 // Shown in place of a tab whose core reads (api.devtools) the host didn't hand over.
 
-import { React } from "./rt";
+import { React, api } from "./rt";
 import { tw } from "./styles";
 
 export const UNAVAILABLE_TEXT = "Not available in this version of Safelight.";
 
 export function Unavailable() {
-  return <div className={tw("p-3 text-text-muted")}>{UNAVAILABLE_TEXT}</div>;
+  const t = api.i18n.useT();
+  return <div className={tw("p-3 text-text-muted")}>{t(UNAVAILABLE_TEXT)}</div>;
 }

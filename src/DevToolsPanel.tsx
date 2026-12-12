@@ -18,7 +18,7 @@ import { cx, tw } from "./styles";
 import { VariablesTab } from "./VariablesTab";
 
 type Tab = "Console" | "Issues" | "System" | "Storage" | "Variables" | "Pipeline" | "Native";
-const TABS: Tab[] = ["Console", "Issues", "System", "Storage", "Variables", "Pipeline", "Native"];
+export const TABS: Tab[] = ["Console", "Issues", "System", "Storage", "Variables", "Pipeline", "Native"];
 const asTab = (v: string): Tab => TABS.find((t) => t === v) ?? "Console";
 
 const LEVEL_STYLE: Record<LogLevel, string> = {
@@ -62,31 +62,32 @@ export function DevToolsPanel({ fill = false }: { fill?: boolean } = {}) {
   // In the desktop app the window policy refuses a page's window.open, and the
   // pop-out is core's top-bar button; only a browser can open it from here.
   const canDetach = !isDevtoolsWindow() && !api.devtools?.native && !api.devtools?.electron;
+  const t = api.i18n.useT();
 
   return (
     <div className={cx(tw("flex flex-col text-[11px]"), fill ? tw("h-full") : tw("h-[420px]"))}>
       <div className={tw("shrink-0 bg-surface-2")}>
         <api.ui.Tabs
-          ariaLabel="Developer Tools"
+          ariaLabel={t("Developer Tools")}
           value={tab}
           onChange={(v) => setTab(asTab(v))}
-          tabs={TABS.map((t) => ({
-            value: t,
+          tabs={TABS.map((name) => ({
+            value: name,
             label:
-              t === "Issues" && issueCount > 0 ? (
+              name === "Issues" && issueCount > 0 ? (
                 <>
-                  {t}
+                  {t(name)}
                   <span className={tw("ml-1")}>
                     <api.ui.Badge color={api.ui.tokens.labelRed}>{issueCount > 999 ? "999+" : issueCount}</api.ui.Badge>
                   </span>
                 </>
               ) : (
-                t
+                t(name)
               ),
           }))}
           right={
             canDetach ? (
-              <api.ui.Button size="sm" variant="ghost" title="Open in a separate window" onClick={detachDevtools}>
+              <api.ui.Button size="sm" variant="ghost" title={t("Open in a separate window")} onClick={detachDevtools}>
                 ⧉
               </api.ui.Button>
             ) : undefined
@@ -123,24 +124,25 @@ const noDragStyle: AppRegionStyle = { WebkitAppRegion: "no-drag" };
 /** Full-window host in the popped-out Developer Tools window. */
 export function DevToolsWindow() {
   api.titleBar.useOverlay("--color-surface-2");
+  const t = api.i18n.useT();
   React.useEffect(() => {
-    document.title = "Safelight — Developer Tools";
-  }, []);
+    document.title = t("Safelight — Developer Tools");
+  }, [t]);
   return (
     <div className={tw("flex h-screen flex-col bg-surface-1 text-text-primary")}>
       <div
         className={tw("flex h-[38px] shrink-0 items-center justify-between border-b border-border bg-surface-2 px-3")}
         style={dragBarStyle(api.devtools?.native?.platform)}
       >
-        <span className={tw("text-[11px] uppercase tracking-widest text-text-secondary")}>Developer Tools</span>
+        <span className={tw("text-[11px] uppercase tracking-widest text-text-secondary")}>{t("Developer Tools")}</span>
         <api.ui.Button
           size="sm"
           variant="ghost"
           style={noDragStyle}
-          title="Close and re-dock in the main window"
+          title={t("Close and re-dock in the main window")}
           onClick={reattachDevtools}
         >
-          ⧉ Re-dock
+          ⧉ {t("Re-dock")}
         </api.ui.Button>
       </div>
       <div className={tw("min-h-0 flex-1")}>
@@ -161,6 +163,7 @@ export function ConsoleTab({ entries, issuesOnly = false }: { entries: LogEntry[
   const [autoscroll, setAutoscroll] = React.useState(true);
   const [expanded, setExpanded] = React.useState<string | null>(null);
   const scrollRef = React.useRef<HTMLDivElement>(null);
+  const t = api.i18n.useT();
 
   const shown = React.useMemo(() => {
     const q = filter.trim().toLowerCase();
@@ -193,7 +196,7 @@ export function ConsoleTab({ entries, issuesOnly = false }: { entries: LogEntry[
   return (
     <div className={tw("flex h-full flex-col")}>
       <div className={tw("flex shrink-0 flex-wrap items-center gap-1.5 border-b border-border-subtle px-2 py-1.5")}>
-        <api.ui.TextInput value={filter} onChange={setFilter} placeholder="Filter…" className={tw("min-w-0 grow basis-40")} />
+        <api.ui.TextInput value={filter} onChange={setFilter} placeholder={t("Filter…")} className={tw("min-w-0 grow basis-40")} />
         {!issuesOnly &&
           ALL_LEVELS.map((l) => (
             <api.ui.Button
@@ -202,7 +205,7 @@ export function ConsoleTab({ entries, issuesOnly = false }: { entries: LogEntry[
               variant="ghost"
               active={levels.has(l)}
               aria-pressed={levels.has(l)}
-              title={`Toggle ${l}`}
+              title={t("Toggle {level}", { level: l })}
               onClick={() => toggleLevel(l)}
             >
               {l}
@@ -213,20 +216,20 @@ export function ConsoleTab({ entries, issuesOnly = false }: { entries: LogEntry[
           variant="ghost"
           active={autoscroll}
           aria-pressed={autoscroll}
-          title="Autoscroll to newest"
+          title={t("Autoscroll to newest")}
           onClick={() => setAutoscroll((v) => !v)}
         >
           ↓
         </api.ui.Button>
-        <api.ui.Button size="sm" variant="ghost" title="Clear log" onClick={clearLog}>
-          Clear
+        <api.ui.Button size="sm" variant="ghost" title={t("Clear log")} onClick={clearLog}>
+          {t("Clear")}
         </api.ui.Button>
       </div>
 
       <div ref={scrollRef} className={tw("min-h-0 flex-1 overflow-y-auto font-code")}>
         {shown.length === 0 ? (
           <div className={tw("px-3 py-4 text-center text-text-muted")}>
-            {issuesOnly ? "No warnings or errors." : "No console output yet."}
+            {issuesOnly ? t("No warnings or errors.") : t("No console output yet.")}
           </div>
         ) : (
           shown.map((e) => {
@@ -274,6 +277,7 @@ function Repl() {
   const [code, setCode] = React.useState("");
   const [history, setHistory] = React.useState<string[]>([]);
   const [hi, setHi] = React.useState(-1);
+  const t = api.i18n.useT();
 
   const run = () => {
     const src = code.trim();
@@ -324,8 +328,8 @@ function Repl() {
         value={code}
         onChange={setCode}
         onKeyDown={onKey}
-        placeholder="Evaluate JavaScript…"
-        aria-label="Evaluate JavaScript"
+        placeholder={t("Evaluate JavaScript…")}
+        aria-label={t("Evaluate JavaScript")}
         spellCheck={false}
         autoComplete="off"
         className={tw("min-w-0 flex-1 font-code")}
@@ -346,6 +350,7 @@ const SECTION = tw("border-b border-border-subtle px-2 py-1.5");
 function SystemTab() {
   const [rows, setRows] = React.useState<SysRow[]>([]);
   const [gpu, setGpu] = React.useState<Record<string, string> | null>(null);
+  const t = api.i18n.useT();
 
   const collect = React.useCallback(async () => {
     const devtools = api.devtools;
@@ -353,42 +358,48 @@ function SystemTab() {
     const out: SysRow[] = [];
 
     const appVersion = devtools ? await devtools.appVersion() : "";
-    out.push({ label: "App version", value: appVersion || "unknown" });
+    out.push({ label: t("App version"), value: appVersion || t("unknown") });
     out.push({
-      label: "Runtime",
+      label: t("Runtime"),
       value: native
         ? `Electron ${native.versions.electron} · Chromium ${native.versions.chrome}`
-        : "Browser (no Electron bridge)",
+        : t("Browser (no Electron bridge)"),
     });
-    out.push({ label: "Platform", value: native?.platform ?? navigator.platform });
-    out.push({ label: "User agent", value: navigator.userAgent });
-    out.push({ label: "Language", value: navigator.language });
+    out.push({ label: t("Platform"), value: native?.platform ?? navigator.platform });
+    out.push({ label: t("User agent"), value: navigator.userAgent });
+    out.push({ label: t("Language"), value: navigator.language });
     const isolated = window.crossOriginIsolated === true;
     out.push({
-      label: "Cross-origin isolated",
-      value: String(isolated) + (isolated ? " (SharedArrayBuffer OK)" : " — RAW decode degraded"),
+      label: t("Cross-origin isolated"),
+      value: isolated ? t("true (SharedArrayBuffer OK)") : t("false — RAW decode degraded"),
     });
-    out.push({ label: "Hardware threads", value: String(navigator.hardwareConcurrency ?? "?") });
+    out.push({ label: t("Hardware threads"), value: String(navigator.hardwareConcurrency ?? "?") });
     out.push({
-      label: "Screen",
-      value: `${screen.width}×${screen.height} · DPR ${window.devicePixelRatio} · ${window.innerWidth}×${window.innerHeight} viewport`,
+      label: t("Screen"),
+      value: t("{width}×{height} · DPR {dpr} · {innerWidth}×{innerHeight} viewport", {
+        width: screen.width,
+        height: screen.height,
+        dpr: window.devicePixelRatio,
+        innerWidth: window.innerWidth,
+        innerHeight: window.innerHeight,
+      }),
     });
 
     const gl = devtools?.webglInfo() ?? null;
     if (gl) {
-      out.push({ label: "WebGL vendor", value: gl.vendor });
-      out.push({ label: "WebGL renderer", value: gl.renderer });
-      out.push({ label: "GLSL version", value: gl.glsl });
-      out.push({ label: "Max texture size", value: String(gl.maxTexture) });
+      out.push({ label: t("WebGL vendor"), value: gl.vendor });
+      out.push({ label: t("WebGL renderer"), value: gl.renderer });
+      out.push({ label: t("GLSL version"), value: gl.glsl });
+      out.push({ label: t("Max texture size"), value: String(gl.maxTexture) });
     } else {
-      out.push({ label: "WebGL", value: "unavailable" });
+      out.push({ label: "WebGL", value: t("unavailable") });
     }
 
     const mem = (performance as { memory?: { usedJSHeapSize: number; jsHeapSizeLimit: number } }).memory;
     if (mem) {
-      out.push({ label: "JS heap", value: `${mb(mem.usedJSHeapSize)} / ${mb(mem.jsHeapSizeLimit)} limit` });
+      out.push({ label: t("JS heap"), value: t("{used} / {limit} limit", { used: mb(mem.usedJSHeapSize), limit: mb(mem.jsHeapSizeLimit) }) });
     }
-    out.push({ label: "localStorage keys", value: String(localStorage.length) });
+    out.push({ label: t("localStorage keys"), value: String(localStorage.length) });
 
     setRows(out);
 
@@ -399,7 +410,7 @@ function SystemTab() {
         setGpu(null);
       }
     }
-  }, []);
+  }, [t]);
 
   React.useEffect(() => {
     void collect();
@@ -409,10 +420,10 @@ function SystemTab() {
     <div className={tw("h-full overflow-y-auto")}>
       <div className={SECTION}>
         <api.ui.Section
-          title="Environment"
+          title={t("Environment")}
           right={
             <api.ui.Button size="sm" variant="ghost" onClick={() => void collect()}>
-              ↻ Refresh
+              ↻ {t("Refresh")}
             </api.ui.Button>
           }
         >
@@ -432,7 +443,7 @@ function SystemTab() {
       </div>
       {gpu && (
         <div className={SECTION}>
-          <api.ui.Section title="GPU feature status">
+          <api.ui.Section title={t("GPU feature status")}>
             <table className={tw("w-full")}>
               <tbody>
                 {Object.entries(gpu).map(([k, v]) => (
@@ -464,6 +475,7 @@ function StorageTab() {
   const [sel, setSel] = React.useState<string | null>(null);
   const [draft, setDraft] = React.useState("");
   const [saveError, setSaveError] = React.useState<string | null>(null);
+  const t = api.i18n.useT();
 
   const refresh = React.useCallback(() => {
     const all: string[] = [];
@@ -489,7 +501,7 @@ function StorageTab() {
       setSaveError(null);
       refresh();
     } catch (e) {
-      setSaveError(`Save failed: ${e instanceof Error ? e.message : String(e)}`);
+      setSaveError(t("Save failed: {message}", { message: e instanceof Error ? e.message : String(e) }));
     }
   };
   const remove = (k: string) => {
@@ -504,9 +516,9 @@ function StorageTab() {
           in the tab's height, which the kit's Section doesn't. */}
       <div className={cx(tw("shrink-0"), SECTION)}>
         <api.ui.Section
-          title={`localStorage · ${keys.length} keys`}
+          title={t("localStorage · {count} keys", { count: keys.length })}
           right={
-            <api.ui.Button size="sm" variant="ghost" title="Refresh keys" onClick={refresh}>
+            <api.ui.Button size="sm" variant="ghost" title={t("Refresh keys")} onClick={refresh}>
               ↻
             </api.ui.Button>
           }
@@ -537,8 +549,8 @@ function StorageTab() {
               <api.ui.Button
                 size="sm"
                 variant="danger"
-                title="Delete key"
-                aria-label={`Delete ${k}`}
+                title={t("Delete key")}
+                aria-label={t("Delete {key}", { key: k })}
                 className={tw("shrink-0 opacity-0 group-hover:opacity-100")}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -552,7 +564,7 @@ function StorageTab() {
         </div>
         <div className={tw("flex min-w-0 flex-1 flex-col p-2")}>
           {sel == null ? (
-            <div className={tw("m-auto text-text-muted")}>Select a key to inspect.</div>
+            <div className={tw("m-auto text-text-muted")}>{t("Select a key to inspect.")}</div>
           ) : (
             <>
               <div className={tw("mb-1 truncate font-code text-text-secondary")} title={sel}>
@@ -562,10 +574,10 @@ function StorageTab() {
               <div className={tw("mt-1.5 flex items-center justify-end gap-1.5")}>
                 {saveError && <span className={tw("mr-auto text-label-red")}>{saveError}</span>}
                 <api.ui.Button size="sm" variant="secondary" onClick={() => void navigator.clipboard?.writeText(draft)}>
-                  Copy
+                  {t("Copy")}
                 </api.ui.Button>
                 <api.ui.Button size="sm" variant="primary" onClick={save}>
-                  Save
+                  {t("Save")}
                 </api.ui.Button>
               </div>
             </>
@@ -594,6 +606,7 @@ function NativeTab() {
   const native = api.devtools?.native;
   const [metrics, setMetrics] = React.useState<ProcessMetric[] | null>(null);
   const [note, setNote] = React.useState<string | null>(null);
+  const t = api.i18n.useT();
 
   const loadMetrics = React.useCallback(async () => {
     if (!native?.metrics) return;
@@ -611,7 +624,7 @@ function NativeTab() {
   if (!dt && !native) {
     return (
       <div className={tw("flex h-full items-center justify-center px-6 text-center text-text-muted")}>
-        Native tools require the Safelight desktop app. In a browser, use your browser's own DevTools (F12).
+        {t("Native tools require the Safelight desktop app. In a browser, use your browser's own DevTools (F12).")}
       </div>
     );
   }
@@ -621,7 +634,7 @@ function NativeTab() {
       await fn();
       setNote(null);
     } catch (e) {
-      setNote(`${label} failed: ${e instanceof Error ? e.message : String(e)}`);
+      setNote(t("{action} failed: {message}", { action: label, message: e instanceof Error ? e.message : String(e) }));
     }
   };
 
@@ -633,47 +646,47 @@ function NativeTab() {
             {dt ? (
               <>
                 <NativeButton
-                  title="Open DevTools in its own window"
-                  onClick={() => void act(() => dt.open("detach"), "Open DevTools")}
+                  title={t("Open DevTools in its own window")}
+                  onClick={() => void act(() => dt.open("detach"), t("Open DevTools"))}
                 >
-                  Open ⧉
+                  {t("Open")} ⧉
                 </NativeButton>
                 <NativeButton
-                  title="Open DevTools docked along the bottom of this window"
-                  onClick={() => void act(() => dt.open("bottom"), "Dock bottom")}
+                  title={t("Open DevTools docked along the bottom of this window")}
+                  onClick={() => void act(() => dt.open("bottom"), t("Dock bottom"))}
                 >
-                  Dock bottom
+                  {t("Dock bottom")}
                 </NativeButton>
-                <NativeButton title="Show or hide DevTools" onClick={() => void act(() => dt.toggle(), "Toggle")}>
-                  Toggle
+                <NativeButton title={t("Show or hide DevTools")} onClick={() => void act(() => dt.toggle(), t("Toggle"))}>
+                  {t("Toggle")}
                 </NativeButton>
-                <NativeButton title="Close DevTools" onClick={() => void act(() => dt.close(), "Close")}>
-                  Close
+                <NativeButton title={t("Close DevTools")} onClick={() => void act(() => dt.close(), t("Close"))}>
+                  {t("Close")}
                 </NativeButton>
               </>
             ) : (
-              <span className={tw("text-text-muted")}>DevTools control unavailable (older desktop build).</span>
+              <span className={tw("text-text-muted")}>{t("DevTools control unavailable (older desktop build).")}</span>
             )}
           </div>
         </api.ui.Section>
       </div>
 
       <div className={SECTION}>
-        <api.ui.Section title="Renderer">
+        <api.ui.Section title={t("Renderer")}>
           <div className={tw("flex flex-wrap gap-1.5")}>
-            <NativeButton onClick={() => (dt ? void act(() => dt.reload(false), "Reload") : location.reload())}>
-              Reload
+            <NativeButton onClick={() => (dt ? void act(() => dt.reload(false), t("Reload")) : location.reload())}>
+              {t("Reload")}
             </NativeButton>
-            {dt && <NativeButton onClick={() => void act(() => dt.reload(true), "Hard reload")}>Hard reload</NativeButton>}
+            {dt && <NativeButton onClick={() => void act(() => dt.reload(true), t("Hard reload"))}>{t("Hard reload")}</NativeButton>}
           </div>
         </api.ui.Section>
       </div>
 
       <div className={SECTION}>
         <api.ui.Section
-          title="Process metrics"
+          title={t("Process metrics")}
           right={
-            <api.ui.Button size="sm" variant="ghost" title="Refresh metrics" onClick={() => void loadMetrics()}>
+            <api.ui.Button size="sm" variant="ghost" title={t("Refresh metrics")} onClick={() => void loadMetrics()}>
               ↻
             </api.ui.Button>
           }
@@ -682,10 +695,10 @@ function NativeTab() {
             <table className={tw("w-full font-code")}>
               <thead>
                 <tr className={tw("text-text-muted")}>
-                  <th className={tw("px-2 py-1 text-left font-normal")}>Process</th>
+                  <th className={tw("px-2 py-1 text-left font-normal")}>{t("Process")}</th>
                   <th className={METRIC_HEAD}>PID</th>
-                  <th className={METRIC_HEAD}>CPU %</th>
-                  <th className={METRIC_HEAD}>Memory</th>
+                  <th className={METRIC_HEAD}>{t("CPU %")}</th>
+                  <th className={METRIC_HEAD}>{t("Memory")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -700,7 +713,7 @@ function NativeTab() {
               </tbody>
             </table>
           ) : (
-            <div className={tw("text-text-muted")}>Metrics unavailable (older desktop build).</div>
+            <div className={tw("text-text-muted")}>{t("Metrics unavailable (older desktop build).")}</div>
           )}
         </api.ui.Section>
       </div>

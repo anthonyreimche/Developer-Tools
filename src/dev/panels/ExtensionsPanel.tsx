@@ -32,6 +32,7 @@ export function ExtensionsPanel() {
   const selected = selection?.kind === "node" ? selection.id : null;
   const shown = React.useMemo(() => new Map(graph.bands.map((b) => [b.id, b])), [graph]);
   const reload = api.devtools?.extensions?.reloadDev;
+  const t = api.i18n.useT();
 
   const go = (band: Band, nodeId: string) => {
     const s = devView().getState();
@@ -47,7 +48,7 @@ export function ExtensionsPanel() {
 
   return (
     <div className={tw("h-full overflow-y-auto py-1 text-[11px]")}>
-      <api.ui.List ariaLabel="Extensions">
+      <api.ui.List ariaLabel={t("Extensions")}>
         {model.bands.flatMap((band) => [
           <api.ui.ListRow
             key={band.id}
@@ -58,13 +59,20 @@ export function ExtensionsPanel() {
               />
             }
             label={<span className={tw("text-text-primary")}>{band.name}</span>}
-            detail={<span className={TONE_TEXT[band.status.tone]}>{band.status.label}</span>}
+            detail={<span className={TONE_TEXT[band.status.tone]}>{t(band.status.label)}</span>}
             subtitle={band.status.message ? <span className={tw("text-label-red")}>{band.status.message}</span> : undefined}
             selected={selected === band.id}
             onClick={() => go(band, band.id)}
             actions={
               band.source === "dev" && reload
-                ? [{ label: `Reload ${band.name}`, icon: "↻", title: "Reload from the dev folder", onClick: () => void reload(band.extensionId) }]
+                ? [
+                    {
+                      label: t("Reload {name}", { name: band.name }),
+                      icon: "↻",
+                      title: t("Reload from the dev folder"),
+                      onClick: () => void reload(band.extensionId),
+                    },
+                  ]
                 : undefined
             }
           />,
@@ -80,12 +88,13 @@ export function ExtensionsPanel() {
 function StageRow({ stage, selected, onClick }: { stage: StageNode; selected: boolean; onClick: () => void }) {
   const { tone, label, reason } = stage.state;
   const flagged = tone === "failure" || tone === "problem";
+  const t = api.i18n.useT();
   return (
     <api.ui.ListRow
       indent={1}
       title={`${stage.stageId}: ${reason}`}
       label={stage.name}
-      detail={<span className={TONE_TEXT[tone]}>{label}</span>}
+      detail={<span className={TONE_TEXT[tone]}>{t(label)}</span>}
       subtitle={flagged ? <span className={TONE_TEXT[tone]}>{reason}</span> : undefined}
       selected={selected}
       onClick={onClick}

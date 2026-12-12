@@ -15,6 +15,7 @@ import type {
   StageFailureInfo,
   UniformValue,
 } from "../safelight";
+import { english, type Translate } from "../rt";
 import type { StageValues } from "./relay";
 
 /** How a status is drawn: failures red, problems amber, idle dim, running in
@@ -142,33 +143,65 @@ function state(
   return { status, tone: STAGE_TONE[status], label: STAGE_STATUS_LABEL[status], reason, copies, dormantCopies, failure };
 }
 
-const copiesText = (n: number) => `${n} mask ${n === 1 ? "copy" : "copies"}`;
+/** How many mask copies a reason counts, for the wording that fits. */
+type Count = "none" | "one" | "many";
 
-export function stageStatus(stage: Pick<ProcessingStageContribution, "id" | "consumes">, index: LiveIndex): StageState {
+const countOf = (n: number): Count => (n === 0 ? "none" : n === 1 ? "one" : "many");
+
+/** Why a stage has its status, keyed for translation. A running stage's
+ *  reason is worded by how many mask copies run and how many aren't built,
+ *  each pairing a whole message. */
+export const STAGE_REASON = {
+  crashed: "Lost the GPU: {log}",
+  quarantined: "Taken out after a failure: {log}",
+  noLiveView: "No live view: open Develop, or pop out Dev, to see what runs.",
+  leftOut: "Left out: no stage the renderer can build produces {values}.",
+  overflowed: "Didn't fit in the last frame's limits.",
+  notBuilt: "Not built this session: no frame has needed it since the renderer started.",
+  notInProgram: "Not in the live program.",
+  running: {
+    none: {
+      none: "In the live program.",
+      one: "In the live program, 1 mask copy not built.",
+      many: "In the live program, {idle} mask copies not built.",
+    },
+    one: {
+      none: "In the live program, with 1 mask copy.",
+      one: "In the live program, with 1 mask copy; 1 mask copy not built.",
+      many: "In the live program, with 1 mask copy; {idle} mask copies not built.",
+    },
+    many: {
+      none: "In the live program, with {copies} mask copies.",
+      one: "In the live program, with {copies} mask copies; 1 mask copy not built.",
+      many: "In the live program, with {copies} mask copies; {idle} mask copies not built.",
+    },
+  },
+} as const satisfies Record<string, string | Readonly<Record<Count, Readonly<Record<Count, string>>>>>;
+
+/** A stage's status, its reason in the language `t` gives (English without one). */
+export function stageStatus(
+  stage: Pick<ProcessingStageContribution, "id" | "consumes">,
+  index: LiveIndex,
+  t: Translate = english,
+): StageState {
   const failure = index.failures.get(stage.id);
-  if (failure?.crashed) return state("crashed", `Lost the GPU: ${firstLine(failure.log)}`, 0, 0, failure);
-  if (failure) return state("quarantined", `Taken out after a failure: ${firstLine(failure.log)}`, 0, 0, failure);
-  if (!index.live) return state("registered", "No live view: open Develop, or pop out Dev, to see what runs.");
+  if (failure?.crashed) return state("crashed", t(STAGE_REASON.crashed, { log: firstLine(failure.log) }), 0, 0, failure);
+  if (failure) return state("quarantined", t(STAGE_REASON.quarantined, { log: firstLine(failure.log) }), 0, 0, failure);
+  if (!index.live) return state("registered", t(STAGE_REASON.noLiveView));
 
   const running = index.program.has(stage.id);
   const orphans = (stage.consumes ?? []).filter((name) => !index.produced.has(name));
   if (!running && orphans.length > 0) {
-    return state("left-out", `Left out: no stage the renderer can build produces ${orphans.map((n) => `isv_${n}`).join(", ")}.`);
+    return state("left-out", t(STAGE_REASON.leftOut, { values: orphans.map((n) => `isv_${n}`).join(", ") }));
   }
-  if (index.overflowed.has(stage.id)) return state("overflowed", "Didn't fit in the last frame's limits.");
-  if (index.dormant.has(stage.id)) {
-    return state("not-built", "Not built this session: no frame has needed it since the renderer started.");
-  }
+  if (index.overflowed.has(stage.id)) return state("overflowed", t(STAGE_REASON.overflowed));
+  if (index.dormant.has(stage.id)) return state("not-built", t(STAGE_REASON.notBuilt));
   if (running) {
     const copies = index.copies.get(stage.id) ?? 0;
     const idle = index.dormantCopies.get(stage.id) ?? 0;
-    const extra = [
-      ...(copies > 0 ? [`with ${copiesText(copies)}`] : []),
-      ...(idle > 0 ? [`${copiesText(idle)} not built`] : []),
-    ];
-    return state("running", `In the live program${extra.length > 0 ? `, ${extra.join("; ")}` : ""}.`, copies, idle);
+    return state("running", t(STAGE_REASON.running[countOf(copies)][countOf(idle)], { copies, idle }), copies, idle);
   }
-  return state("registered", "Not in the live program.");
+  return state("registered", t(STAGE_REASON.notInProgram));
 }
 
 function isNumberView(v: unknown): v is ArrayLike<number> {

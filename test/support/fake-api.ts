@@ -211,6 +211,7 @@ type FakeMembers = Pick<
   | "registry"
   | "titleBar"
   | "devtools"
+  | "i18n"
 > & {
   ui: FakeKit;
   stores: Pick<SafelightAPI["stores"], "create">;
@@ -250,7 +251,13 @@ export interface Rig {
   /** Undefined with `seams: false`. */
   extensions: FakeExtensions | undefined;
   render: FakeRender | undefined;
+  /** Every key the extension asked api.i18n for, in any language. */
+  asked: Set<string>;
 }
+
+/** Fills `{name}` placeholders the way core does; plural forms aren't needed here. */
+const fill = (text: string, values?: Readonly<Record<string, string | number>>): string =>
+  text.replace(/\{(\w+)\}/g, (token, name: string) => (values?.[name] === undefined ? token : String(values[name])));
 
 export const CONTROLS_TEST_ID = "dev-folder-controls";
 
@@ -281,6 +288,9 @@ export interface RigOptions {
   stages?: RegisteredProcessingStage[];
   /** Where dock.usePanelPlacement says the calling panel is hosted. */
   placement?: PanelPlacement["side"];
+  /** The interface language, and the locale table api.i18n reads for it. */
+  language?: string;
+  messages?: Record<string, string>;
 }
 
 export function fakeApi({
@@ -300,7 +310,14 @@ export function fakeApi({
   seams = true,
   stages = [],
   placement = "right",
+  language = "en",
+  messages = {},
 }: RigOptions = {}): Rig {
+  const asked = new Set<string>();
+  const t = (key: string, values?: Readonly<Record<string, string | number>>): string => {
+    asked.add(key);
+    return fill(messages[key] ?? key, values);
+  };
   const panels: PanelContribution[] = [];
   const modules: ModuleContribution[] = [];
   const settings: SettingsContribution[] = [];
@@ -418,6 +435,7 @@ export function fakeApi({
       usePanelPlacement: () => ({ side: placement }),
     },
     titleBar: { useOverlay: (bgVar) => void overlays.push(bgVar) },
+    i18n: { t, useT: () => t, language: () => language, useLanguage: () => language, onChange: () => () => {} },
     devtools: devtools ? devtoolsApi : undefined,
     variables: variables.scoped("safelight.devtools"),
   };
@@ -442,5 +460,6 @@ export function fakeApi({
     own,
     extensions,
     render,
+    asked,
   };
 }

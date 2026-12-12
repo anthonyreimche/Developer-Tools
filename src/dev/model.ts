@@ -20,6 +20,7 @@ import type {
   StageFailureInfo,
   VariableInspection,
 } from "../safelight";
+import { english, type Translate } from "../rt";
 import { LANE_LABEL, LANE_ORDER, PROCESSING_PHASE_ORDER, laneIndex, laneOf, type LaneId } from "./phases";
 import { extensionStatus, indexLive, stageStatus, type ExtensionState, type StageState, type Tone } from "./status";
 
@@ -103,7 +104,7 @@ const BAND_OUT: Readonly<Record<string, { label: string; core: string }>> = {
 
 type ContributionKind = Exclude<keyof RegistryState, "processingStages">;
 
-const CONTRIBUTION_KINDS: readonly { kind: ContributionKind; label: string; port: "ui" | "catalogue" | "settings" | null }[] = [
+export const CONTRIBUTION_KINDS: readonly { kind: ContributionKind; label: string; port: "ui" | "catalogue" | "settings" | null }[] = [
   { kind: "panels", label: "Panels", port: "ui" },
   { kind: "modules", label: "Modules", port: "ui" },
   { kind: "slots", label: "Slots", port: "ui" },
@@ -277,7 +278,8 @@ const TONE_RANK: Readonly<Record<Tone, number>> = { running: 0, neutral: 1, dim:
 const worse = (a: Tone, b: Tone): Tone => (TONE_RANK[a] >= TONE_RANK[b] ? a : b);
 const isProblem = (tone: Tone) => tone === "problem" || tone === "failure";
 
-export function buildModel(input: GraphInput): Model {
+/** The model, its stage reasons in the language `t` gives (English without one). */
+export function buildModel(input: GraphInput, t: Translate = english): Model {
   const { registry, extensions } = input;
   const info = new Map((extensions ?? []).map((e) => [e.id, e]));
   const owned = ownedBy(registry, extensions);
@@ -314,7 +316,7 @@ export function buildModel(input: GraphInput): Model {
       geometry,
       stage,
       ...stagePorts(stage, geometry),
-      state: stageStatus(stage, index),
+      state: stageStatus(stage, index, t),
       rank,
     };
   });

@@ -45,12 +45,12 @@ export function spaceKey(space: StageSpace | undefined, domain: StageDomain): st
   return `${encoding}/${space?.primaries === "rec2020" ? "rec2020" : "rec709"}`;
 }
 
-const WHERE: Record<Row<"clamp">["where"], string> = {
+export const WHERE: Record<Row<"clamp">["where"], string> = {
   input: "input",
   result: "result",
   "pass-input": "what its passes read, not the frame",
 };
-const WHEN: Record<ClipWhen, string> = {
+export const WHEN: Record<ClipWhen, string> = {
   always: "always",
   "while-active": "while in use",
   "per-mask": "inside each mask that uses it, blended by coverage",
@@ -92,14 +92,17 @@ const CHIP = tw("rounded bg-surface-3 px-1 text-text-secondary");
 
 function StageView({ row }: { row: Row<"stage"> }) {
   const { domain } = row;
+  const t = api.i18n.useT();
   const facts = [
     row.owner ?? "Safelight",
-    `${row.phase}, priority ${row.priority}`,
+    t("{phase}, priority {priority}", { phase: row.phase, priority: row.priority }),
     // A geometry stage moves pixels and holds no colour.
-    ...(domain ? [row.space ? spaceKey(row.space, domain) : `${domain} values`] : []),
-    ...(row.reads === "current" ? ["reads the current image"] : []),
-    ...(row.maskable && row.copies ? [`per mask, ${row.copies} ${row.copies === 1 ? "copy" : "copies"}`] : []),
-    ...(row.maskable && !row.copies ? ["maskable"] : []),
+    ...(domain ? [row.space ? spaceKey(row.space, domain) : t("{domain} values", { domain })] : []),
+    ...(row.reads === "current" ? [t("reads the current image")] : []),
+    ...(row.maskable && row.copies
+      ? [row.copies === 1 ? t("per mask, 1 copy") : t("per mask, {count} copies", { count: row.copies })]
+      : []),
+    ...(row.maskable && !row.copies ? [t("maskable")] : []),
   ];
   return (
     <>
@@ -114,20 +117,21 @@ function StageView({ row }: { row: Row<"stage"> }) {
       </div>
       {row.note && <div className={tw("text-[11px] text-text-secondary")}>{row.note}</div>}
       {row.floors.map((floor, i) => (
-        <div key={i} className={tw("font-code text-[11px] text-label-yellow")}>{`found in GLSL: ${floor}`}</div>
+        <div key={i} className={tw("font-code text-[11px] text-label-yellow")}>{t("found in GLSL: {floor}", { floor })}</div>
       ))}
     </>
   );
 }
 
 function ClipView({ row, screen }: { row: Row<"clamp">; screen: ScreenTarget }) {
+  const t = api.i18n.useT();
   return (
     <div>
-      <span className={CHIP}>{`${WHERE[row.where]} · ${WHEN[row.when]}`}</span>
+      <span className={CHIP}>{`${t(WHERE[row.where])} · ${t(WHEN[row.when])}`}</span>
       {/* The export's space isn't known until an export, but the view's is. */}
       {row.when === "non-srgb-output" && (
         <span className={cx(tw("ml-1.5"), screen.profile ? tw("text-label-yellow") : tw("text-text-muted"))}>
-          {screen.profile ? "Runs for this screen's monitor profile." : "Doesn't run for this screen."}
+          {screen.profile ? t("Runs for this screen's monitor profile.") : t("Doesn't run for this screen.")}
         </span>
       )}
       <span className={tw("ml-1.5 text-text-muted")}>{row.detail}</span>
@@ -136,22 +140,24 @@ function ClipView({ row, screen }: { row: Row<"clamp">; screen: ScreenTarget }) 
 }
 
 function OutputView({ row, screen }: { row: Row<"output">; screen: ScreenTarget }) {
+  const t = api.i18n.useT();
   const target = screen.profile
-    ? `${screen.profile} (monitor profile)`
+    ? t("{profile} (monitor profile)", { profile: screen.profile })
     : (COLOR_SPACES.find((s) => s.value === screen.space)?.label ?? screen.space);
   return (
     <>
       <div className={tw("flex items-baseline gap-2")}>
-        <span className={tw("text-text-muted")}>Output</span>
-        <span className={cx(CHIP, tw("text-[11px]"))}>{row.mapped ? "mapped" : "clipped"}</span>
+        <span className={tw("text-text-muted")}>{t("Output")}</span>
+        <span className={cx(CHIP, tw("text-[11px]"))}>{row.mapped ? t("mapped") : t("clipped")}</span>
       </div>
       <div className={tw("text-[11px] text-text-secondary")}>{row.detail}</div>
-      {row.mapped && <div className={tw("text-[11px] text-text-secondary")}>{`On this screen: ${target}`}</div>}
+      {row.mapped && <div className={tw("text-[11px] text-text-secondary")}>{t("On this screen: {target}", { target })}</div>}
     </>
   );
 }
 
 function RowView({ row, screen }: { row: PipelineRow; screen: ScreenTarget }) {
+  const t = api.i18n.useT();
   switch (row.kind) {
     case "core":
       return (
@@ -165,7 +171,7 @@ function RowView({ row, screen }: { row: PipelineRow; screen: ScreenTarget }) {
     case "convert":
       return (
         <div className={tw("pl-3 font-code text-[11px] text-text-secondary")}>
-          {row.elided ? `stays in ${row.to}` : `${row.from} → ${row.to}`}
+          {row.elided ? t("stays in {space}", { space: row.to }) : `${row.from} → ${row.to}`}
         </div>
       );
     case "clamp":
@@ -173,10 +179,10 @@ function RowView({ row, screen }: { row: PipelineRow; screen: ScreenTarget }) {
     case "transform":
       return (
         <div className={tw("flex flex-wrap gap-x-2.5 text-text-secondary")}>
-          <span>{`Transform: ${row.id ?? "Built-in"}`}</span>
+          <span>{row.id === null ? t("Transform: Built-in") : t("Transform: {id}", { id: row.id })}</span>
           {row.flags.map((f) => (
             <span key={f.flag} className={f.honoured ? undefined : tw("text-label-yellow")}>
-              {`${f.flag}: ${f.honoured ? "honoured" : "ignored on this version"}`}
+              {f.honoured ? t("{flag}: honoured", { flag: f.flag }) : t("{flag}: ignored on this version", { flag: f.flag })}
             </span>
           ))}
         </div>
@@ -207,15 +213,16 @@ export function PipelineView({
   popped?: boolean;
 }) {
   const items = React.useMemo(() => itemsOf(rows), [rows]);
+  const t = api.i18n.useT();
   const photoNote = photoVersion
-    ? `Open photo: v${photoVersion}`
+    ? t("Open photo: v{version}", { version: photoVersion })
     : popped
-      ? "Dock Developer Tools to see the open photo."
-      : "No photo open";
+      ? t("Dock Developer Tools to see the open photo.")
+      : t("No photo open");
   return (
     <div className={tw("flex h-full flex-col")}>
       <div className={tw("flex shrink-0 flex-wrap items-center gap-1.5 border-b border-border-subtle px-2 py-1.5")}>
-        <span className={tw("text-text-muted")}>Process version</span>
+        <span className={tw("text-text-muted")}>{t("Process version")}</span>
         {/* The kit's group hides what overflows it, so it must not shrink. */}
         <div className={tw("shrink-0")}>
           <api.ui.SegmentedControl
@@ -230,7 +237,7 @@ export function PipelineView({
         </div>
         <span className={tw("ml-auto text-text-muted")}>{photoNote}</span>
       </div>
-      <ol aria-label="Pipeline" className={tw("wrap-anywhere min-h-0 flex-1 overflow-y-auto")}>
+      <ol aria-label={t("Pipeline")} className={tw("wrap-anywhere min-h-0 flex-1 overflow-y-auto")}>
         {items.map(({ head, under }, i) => (
           <li key={i} className={tw("border-b border-border-subtle/50 px-2 py-1")}>
             <RowView row={head} screen={screen} />

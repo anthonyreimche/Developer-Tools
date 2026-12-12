@@ -56,6 +56,10 @@ Until Safelight 3.2.0 this was built in. It keeps the built-in panel's id
 (`core.devtools`) and shortcut id (`core.devtools.toggle`), so layouts and
 rebinds saved before then keep working.
 
+## Languages
+
+From 1.3.0, on Safelight 3.2.11 or newer, the panel, the Dev module and Preferences ▸ Developer Tools follow Safelight's language: English, French, German, Simplified Chinese and Traditional Chinese. The translations are in `locales/`, keyed by the English text. Console output, log levels, code names (stage ids, uniforms, ports) and what Safelight itself reports (pipeline rows, failure logs) stay as they are.
+
 ## Development
 
 ```bash

@@ -14,25 +14,30 @@ import { UNAVAILABLE_TEXT } from "./Unavailable";
 
 const NOTE = tw("text-[11px] text-text-muted");
 
+const FOLDER_HINT =
+  "Point Safelight at a local folder of built extensions to load them live, without installing through GitHub. Point at a single extension's folder — a {manifest} manifest plus its built bundle, the same layout an installed extension uses — or at a parent folder whose immediate subfolders are each one. Loaded extensions appear under Extensions ▸ Dev.";
+
 export function DevSettings() {
   const devtools = api.devtools;
+  const t = api.i18n.useT();
+  // The manifest's name is set as code, so the hint is cut where it goes.
+  const [beforeManifest, afterManifest] = t(FOLDER_HINT).split("{manifest}");
 
   return (
     <api.ui.Field
-      label="Development extensions folder"
+      label={t("Development extensions folder")}
       hint={
         <>
-          Point Safelight at a local folder of built extensions to load them live, without installing through
-          GitHub. Point at a single extension's folder — a <code>safelight.json</code> manifest plus its built
-          bundle, the same layout an installed extension uses — or at a parent folder whose immediate subfolders
-          are each one. Loaded extensions appear under Extensions ▸ Dev.
+          {beforeManifest}
+          <code>safelight.json</code>
+          {afterManifest}
         </>
       }
     >
       {!devtools ? (
-        <p className={NOTE}>{UNAVAILABLE_TEXT}</p>
+        <p className={NOTE}>{t(UNAVAILABLE_TEXT)}</p>
       ) : !devtools.electron ? (
-        <p className={NOTE}>Loading extensions from a folder requires the desktop app.</p>
+        <p className={NOTE}>{t("Loading extensions from a folder requires the desktop app.")}</p>
       ) : (
         <devtools.devFolder.Controls variant="settings" />
       )}
