@@ -130,6 +130,7 @@
   "refused: {message}": "已拒绝：{message}",
   "lost to {writer}": "被 {writer} 覆盖",
   "lost to another window": "被另一个窗口覆盖",
+  "{extension} (this window)": "{extension}（此窗口）",
   "Name": "名称",
   "Description": "描述",
   "Registered by": "注册者",

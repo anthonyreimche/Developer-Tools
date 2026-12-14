@@ -8,7 +8,7 @@
 // writes through this extension's own api.variables, under the same
 // stale-write rule as any extension.
 
-import { React, api } from "./rt";
+import { React, api, type Translate } from "./rt";
 import type {
   SharedVariablesAPI,
   VariableHistoryItem,
@@ -28,8 +28,16 @@ function formatBytes(n: number): string {
   return `${(n / 1048576).toFixed(1)} MB`;
 }
 
-function writerName(inspector: VariablesInspector, w: VariableWriter): string {
-  return `${w.extension} (${inspector.windowName(w.window)})`;
+/** What inspector.windowName names the window the tab runs in. */
+const OWN_WINDOW = "this window";
+
+function writerName(inspector: VariablesInspector, w: VariableWriter, t: Translate): string {
+  const name = inspector.windowName(w.window);
+  return name === OWN_WINDOW ? t("{extension} (this window)", { extension: w.extension }) : `${w.extension} (${name})`;
+}
+
+function formatTime(time: number, language: string): string {
+  return new Date(time).toLocaleTimeString(language);
 }
 
 export function VariablesTab() {
@@ -80,7 +88,7 @@ function VariablesView({ inspector, variables }: { inspector: VariablesInspector
                       )}
                     </>
                   }
-                  subtitle={writerName(inspector, v.snapshot.writer)}
+                  subtitle={writerName(inspector, v.snapshot.writer, t)}
                   selected={current.snapshot.name === name}
                   onClick={() => setSelected(name)}
                 />
@@ -108,6 +116,7 @@ function VariableDetail({
   const [draft, setDraft] = React.useState<string | null>(null);
   const [result, setResult] = React.useState<string | null>(null);
   const t = api.i18n.useT();
+  const language = api.i18n.useLanguage();
   const s = v.snapshot;
   const json = React.useMemo(() => JSON.stringify(s.value, null, 2), [s.value]);
   const shown =
@@ -137,7 +146,7 @@ function VariableDetail({
     } else if (r.reason === "stale") {
       setResult(
         t("{writer} changed it since you opened the editor. Cancel and edit again to start from the new value.", {
-          writer: writerName(inspector, r.current.writer),
+          writer: writerName(inspector, r.current.writer, t),
         }),
       );
     } else if (r.reason === "invalid") {
@@ -153,12 +162,12 @@ function VariableDetail({
         return t("accepted");
       case "stale":
         return h.other
-          ? t("refused: hadn't seen rev {revision} by {writer}", { revision: h.revision.n, writer: writerName(inspector, h.other) })
+          ? t("refused: hadn't seen rev {revision} by {writer}", { revision: h.revision.n, writer: writerName(inspector, h.other, t) })
           : t("refused: hadn't seen rev {revision}", { revision: h.revision.n });
       case "invalid":
         return h.message === undefined ? t("refused: not JSON data") : t("refused: {message}", { message: h.message });
       case "lost":
-        return h.other ? t("lost to {writer}", { writer: writerName(inspector, h.other) }) : t("lost to another window");
+        return h.other ? t("lost to {writer}", { writer: writerName(inspector, h.other, t) }) : t("lost to another window");
     }
   };
 
@@ -174,16 +183,16 @@ function VariableDetail({
           </>
         )}
         <dt className={TERM}>{t("Registered by")}</dt>
-        <dd>{writerName(inspector, s.registeredBy)}</dd>
+        <dd>{writerName(inspector, s.registeredBy, t)}</dd>
         <dt className={TERM}>{t("Last write")}</dt>
         <dd>
           {lastWrite
             ? t("{writer}, revision {revision}, {time}", {
-                writer: writerName(inspector, s.writer),
+                writer: writerName(inspector, s.writer, t),
                 revision: s.revision.n,
-                time: new Date(lastWrite.time).toLocaleTimeString(),
+                time: formatTime(lastWrite.time, language),
               })
-            : t("{writer}, revision {revision}", { writer: writerName(inspector, s.writer), revision: s.revision.n })}
+            : t("{writer}, revision {revision}", { writer: writerName(inspector, s.writer, t), revision: s.revision.n })}
         </dd>
         <dt className={TERM}>{t("Subscribers here")}</dt>
         <dd>{v.subscribers.length > 0 ? v.subscribers.join(", ") : t("none")}</dd>
@@ -228,8 +237,8 @@ function VariableDetail({
           <tbody>
             {[...v.history].reverse().map((h, i) => (
               <tr key={`${h.time}-${i}`} className={h.outcome === "accepted" ? undefined : tw("text-label-yellow")}>
-                <td className={tw("pr-2 align-top text-text-muted")}>{new Date(h.time).toLocaleTimeString()}</td>
-                <td className={tw("pr-2 align-top")}>{writerName(inspector, h.writer)}</td>
+                <td className={tw("pr-2 align-top text-text-muted")}>{formatTime(h.time, language)}</td>
+                <td className={tw("pr-2 align-top")}>{writerName(inspector, h.writer, t)}</td>
                 <td className={tw("pr-2 align-top")}>{t("rev {revision}", { revision: h.revision.n })}</td>
                 <td className={tw("align-top")}>{outcomeText(h)}</td>
               </tr>

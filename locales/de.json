@@ -130,6 +130,7 @@
   "refused: {message}": "abgelehnt: {message}",
   "lost to {writer}": "verloren an {writer}",
   "lost to another window": "an ein anderes Fenster verloren",
+  "{extension} (this window)": "{extension} (dieses Fenster)",
   "Name": "Name",
   "Description": "Beschreibung",
   "Registered by": "Registriert von",

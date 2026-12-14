@@ -136,6 +136,7 @@
   "refused: {message}": "refusée : {message}",
   "lost to {writer}": "perdue au profit de {writer}",
   "lost to another window": "perdue au profit d'une autre fenêtre",
+  "{extension} (this window)": "{extension} (cette fenêtre)",
   "Name": "Nom",
   "Description": "Description",
   "Registered by": "Enregistrée par",

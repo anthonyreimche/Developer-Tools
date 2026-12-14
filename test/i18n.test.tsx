@@ -31,6 +31,7 @@ import { activate, deactivate } from "../src/index";
 import { clearLog } from "../src/log-capture";
 import { WHEN, WHERE } from "../src/PipelineTab";
 import { React, initRuntime } from "../src/rt";
+import { VariablesTab } from "../src/VariablesTab";
 import { extensionInfo, fakeApi, stageOf, type Rig, type RigOptions } from "./support/fake-api";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -196,5 +197,22 @@ describe("Developer Tools in other languages", () => {
     act(() => devView().getState().select({ kind: "node", id: "stage:a.s" }));
     expect(screen.getByText(fr[STAGE_REASON.noLiveView])).toBeTruthy();
     expect(screen.getByText(fr[STAGE_STATUS_LABEL.registered])).toBeTruthy();
+  });
+
+  it("names this window and gives a variable's times in the language in use", () => {
+    const zh = texts(locale("zh-Hans"));
+    const rig = fakeApi({ language: "zh-Hans", messages: zh });
+    initRuntime(rig.api);
+    const map = rig.variables.scoped("map");
+    map.register("map.overlays", { initial: {} });
+    map.set("map.overlays", { a: 1 });
+    render(<VariablesTab />);
+    const own = zh["{extension} (this window)"].replace("{extension}", "map");
+    expect(screen.getByText(own, { selector: "dd" })).toBeTruthy();
+    expect(screen.queryByText(/this window/)).toBeNull();
+    const [written] = rig.variables.inspect()[0].history;
+    const time = new Date(written.time).toLocaleTimeString("zh-Hans");
+    expect(time).not.toBe(new Date(written.time).toLocaleTimeString("en-US"));
+    expect(screen.getByText(time, { selector: "td" })).toBeTruthy();
   });
 });
