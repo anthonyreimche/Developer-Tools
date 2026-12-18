@@ -4,14 +4,16 @@
 // be preserved in derived versions.
 
 // Developer Tools: the in-app inspector panel, its Preferences section and its
-// shortcut, and the Dev module's graph of extensions and stages with its
-// panels. The panel was core's built-in `core.devtools` until Safelight 3.2.0
+// shortcut, the Dev module's graph of extensions and stages with its panels,
+// and the `dev` console command (commands/dev-command.ts). The panel was core's built-in `core.devtools` until Safelight 3.2.0
 // and keeps that panel and shortcut id, so saved layouts and rebinds keep
 // working. Activation installs the console capture, starts core's dev-folder
 // loader and the live relay the Dev module reads other windows through;
 // deactivation removes all three, so a disabled extension leaves the console
 // alone.
 
+import { devCommand } from "./commands/dev-command";
+import { createDevHost, type LiveDevHost } from "./commands/host";
 import { DevModule } from "./dev/DevModule";
 import { ConsolePanel, PipelinePanel, VariablesPanel } from "./dev/panels/TabPanels";
 import { ExtensionsPanel } from "./dev/panels/ExtensionsPanel";
@@ -71,6 +73,8 @@ function registerDevModule(host: SafelightAPI): void {
   });
 }
 
+let devHost: LiveDevHost | null = null;
+
 export function activate(host: SafelightAPI): void {
   initRuntime(host);
   host.registerStylesheet({ id: STYLESHEET_ID, css: devtoolsCss(host.ui.tokens) });
@@ -87,6 +91,9 @@ export function activate(host: SafelightAPI): void {
     handler: () => host.dock.togglePanel(PANEL_ID),
   });
   registerDevModule(host);
+  devHost?.stop();
+  devHost = createDevHost(host);
+  host.commands.register(devCommand(devHost));
   startLiveRelay();
 }
 
@@ -94,5 +101,7 @@ export function deactivate(): void {
   uninstallLogCapture();
   teardownDevtoolsDetachSync();
   stopLiveRelay();
+  devHost?.stop();
+  devHost = null;
   api.devtools?.devFolder.teardown();
 }

@@ -9,6 +9,7 @@ import * as React from "react";
 import { create, type StoreApi, type UseBoundStore } from "zustand";
 import type { DevtoolsAPI, ElectronDevtools, NativeDetails } from "../../src/devtools-api";
 import type {
+  CommandContribution,
   DevExtensionInfo,
   DevtoolsExtensions,
   DevtoolsObservable,
@@ -104,6 +105,14 @@ export function observable<T>(initial: T): Settable<T> {
       for (const l of [...listeners]) l();
     },
   };
+}
+
+/** A develop store with no photo open, holding only the fields the dev
+ *  command's host follows. */
+function emptyDevelopStore(): SafelightAPI["stores"]["useDevelopStore"] {
+  const store = create(() => ({ photoId: null, params: {}, paramBag: {} }));
+  // The full DevelopState is far wider than what activation reads.
+  return store as unknown as SafelightAPI["stores"]["useDevelopStore"];
 }
 
 export function emptyRegistry(): RegistryState {
@@ -214,12 +223,13 @@ type FakeMembers = Pick<
   | "i18n"
 > & {
   ui: FakeKit;
-  stores: Pick<SafelightAPI["stores"], "create">;
+  stores: Pick<SafelightAPI["stores"], "create" | "useDevelopStore">;
   navigation: Pick<SafelightAPI["navigation"], "goTo" | "ownModule">;
   cursors: Pick<SafelightAPI["cursors"], "resolve">;
   develop: Pick<SafelightAPI["develop"], "framePoint">;
   dock: Pick<SafelightAPI["dock"], "togglePanel" | "isPanelOpen" | "usePanelPlacement">;
   variables: FakeScope;
+  commands: Pick<SafelightAPI["commands"], "register" | "unregister">;
 };
 
 export interface Rig {
@@ -253,6 +263,8 @@ export interface Rig {
   render: FakeRender | undefined;
   /** Every key the extension asked api.i18n for, in any language. */
   asked: Set<string>;
+  /** The console commands registered and not unregistered, by name. */
+  commands: Map<string, CommandContribution>;
 }
 
 /** Fills `{name}` placeholders the way core does; plural forms aren't needed here. */
@@ -332,6 +344,7 @@ export function fakeApi({
   const navigations: string[] = [];
   const own: { module: string | null } = { module: null };
   const variables = fakeVariables();
+  const commands = new Map<string, CommandContribution>();
 
   const pipeline = create<PipelineState>()(() => ({
     photoId: null,
@@ -413,7 +426,7 @@ export function fakeApi({
     registerKeybinding: (c) => void keybindings.push(c),
     registerStylesheet: (c) => void stylesheets.push(c),
     ui: fakeKit(TOKENS),
-    stores: { create },
+    stores: { create, useDevelopStore: emptyDevelopStore() },
     registry: { use: (selector) => registry(selector) },
     navigation: { goTo: (module) => void navigations.push(module), ownModule: () => own.module },
     // A cursor theme that restyles the panning cursor, so a test sees it was asked for.
@@ -438,6 +451,10 @@ export function fakeApi({
     i18n: { t, useT: () => t, language: () => language, useLanguage: () => language, onChange: () => () => {} },
     devtools: devtools ? devtoolsApi : undefined,
     variables: variables.scoped("safelight.devtools"),
+    commands: {
+      register: (c) => void commands.set(c.name, c),
+      unregister: (name) => void commands.delete(name),
+    },
   };
 
   return {
@@ -461,5 +478,6 @@ export function fakeApi({
     extensions,
     render,
     asked,
+    commands,
   };
 }

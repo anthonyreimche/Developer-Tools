@@ -87,6 +87,15 @@ describe("activate", () => {
   });
 });
 
+describe("dev command", () => {
+  it("registers the dev console command for the Terminal and a rig to run", () => {
+    const rig = fakeApi();
+    activate(rig.api);
+    const dev = rig.commands.get("dev");
+    expect(dev?.subcommands?.map((s) => s.name)).toContain("health");
+  });
+});
+
 describe("Dev module", () => {
   it("registers the module with its status bar and a layout naming only its own panels", () => {
     const rig = fakeApi();

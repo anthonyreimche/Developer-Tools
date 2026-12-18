@@ -56,6 +56,31 @@ Until Safelight 3.2.0 this was built in. It keeps the built-in panel's id
 (`core.devtools`) and shortcut id (`core.devtools.toggle`), so layouts and
 rebinds saved before then keep working.
 
+## The dev command
+
+From 1.4.0, Developer Tools adds a `dev` console command, for the Terminal and for a test rig that drives the app through it. Each answer is a few lines of text; add `--json` for the same as JSON, which is also the command's result for `api.commands.run`.
+
+| Command | What it answers |
+|---|---|
+| `dev health` | ok or PROBLEMS, the version, the GPU, the last frame's time and the memory; errors and warnings since the mark; failed stages, render errors, extensions that failed to start |
+| `dev mark` | Start counting `health` and `log --since-mark` from now |
+| `dev log [--since-mark] [--level error\|warn\|all] [--grep text] [--limit n]` | What the app logged, a line each |
+| `dev ext list [--problems]` | Every extension, on, off or failed |
+| `dev ext state <id>` | One extension, with the commands, shortcuts, params and stages it holds |
+| `dev ext disable <id>` / `enable <id>` / `reload <id>` | Turn one off or on and wait for it, with what it left behind and the panels that went and came back; `reload` reloads a dev-folder extension from disk, and turns an installed one off and on |
+| `dev ext cycle <id> [--times n]` | Off and on again, n times: what it left behind, whether it came back whole, and how the page's stylesheets and elements moved |
+| `dev photos` / `dev open <number\|name>` | The project's photos, and open one in Develop, waiting for its first frame |
+| `dev module [id]` / `dev panel <id> [show\|hide]` | The module shown and the panels open, or change them |
+| `dev wait render\|idle [--timeout ms] [--quiet ms]` | Wait for a frame of the last edit, or until no frame or log line has come for a while |
+| `dev stats [--point output\|pre-output\|scene] [--edge n]` | The Develop view as numbers: luma mean, spread and range, the channel means and a 16×16 grid, and how far it moved since the last `stats` |
+| `dev rect <canvas\|panel:id\|el:selector\|rect:x,y,w,h>` | A region's box in CSS pixels, to clip a screenshot to |
+| `dev stages` | The live program's stages, and the dormant, overflowed and failed ones |
+| `dev keys [clashes\|<id>]` | Keys an extension shares with another action, or one extension's shortcuts |
+| `dev storage list [prefix]` / `get` / `set` / `remove` | localStorage keys |
+| `dev folder [path\|off]` / `dev page` | The dev folder; the page's stylesheets, elements and docked panels |
+
+Turning an extension on or off goes through the list of turned-off extensions every window follows, so it is recorded for this app only and not in the file the `slu` command shares. The develop values themselves are read and set with the Terminal's own `params`, `get` and `set`.
+
 ## Languages
 
 From 1.3.0, on Safelight 3.2.11 or newer, the panel, the Dev module and Preferences ▸ Developer Tools follow Safelight's language: English, French, German, Simplified Chinese and Traditional Chinese. The translations are in `locales/`, keyed by the English text. Console output, log levels, code names (stage ids, uniforms, ports) and what Safelight itself reports (pipeline rows, failure logs) stay as they are.
